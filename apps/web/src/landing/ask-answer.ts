@@ -61,7 +61,10 @@ function cardAnswer(report: StreetReport, card: CardId | undefined, moveSpoken?:
     case "bars": {
       const m = median(rated.map((r) => r.rating!.count));
       const mine = report.shop.rating?.count;
-      return { say: mine !== undefined && m !== undefined ? `Aapke ${fmt(mine)} Google reviews hain, beech wali dukaan ke ${fmt(Math.round(m))}. Zyada reviews se Maps pe upar dikhte hain.` : "Ye Google reviews ki ginti hai, aapki aur aas-paas ki dukaanon ki.", keys: [report.shop.title] };
+      // the ranking shows stars beside the counts, so the answer gives both
+      const stars = median(rated.map((r) => r.rating!.value));
+      const starLine = report.shop.rating && stars !== undefined ? ` Aapki rating ${report.shop.rating.value.toFixed(1)}, beech wali dukaan ki ${stars.toFixed(1)}.` : "";
+      return { say: mine !== undefined && m !== undefined ? `Aapke ${fmt(mine)} Google reviews hain, beech wali dukaan ke ${fmt(Math.round(m))}.${starLine} Zyada reviews se Maps pe upar dikhte hain.` : "Ye Google reviews ki ginti hai, aapki aur aas-paas ki dukaanon ki.", keys: [report.shop.title] };
     }
     case "stars": {
       const m = median(rated.map((r) => r.rating!.value));
@@ -69,7 +72,7 @@ function cardAnswer(report: StreetReport, card: CardId | undefined, moveSpoken?:
     }
     case "words": {
       const top = report.phrases[0];
-      return { say: top ? `Graahak sabse zyada "${top.phrase}" bolte hain, ${top.reviews} reviews mein. Neele shabd taareef hain, dashed wale shikayat.` : "Abhi likhe hue reviews kam hain. Khush graahakon se Google pe ek line likhne ko kahiye.", keys: top ? [top.phrase] : [] };
+      return { say: top ? `Graahak sabse zyada "${top.phrase}" bolte hain, ${top.reviews} reviews mein. Baayein taareef hai, daayein shikayat; lambi line matlab zyada reviews mein.` : "Abhi likhe hue reviews kam hain. Khush graahakon se Google pe ek line likhne ko kahiye.", keys: top ? [top.phrase] : [] };
     }
     case "web": {
       const w = report.web;

@@ -14,7 +14,7 @@ const report = baseReport as never;
 describe("Scout's walk through an answer", () => {
   it("says this shop's numbers, card by card, and ends on the reel", () => {
     const t = tourFor(report, "gift boxes for New Year");
-    expect(t.map((s) => s.sel)).toEqual(['[data-ask-card="words"]', '[data-ask-card="stars"]', '[data-ask-card="drivers"]', '[data-ask-card="web"]', ".move-actions .btn-primary"]);
+    expect(t.map((s) => s.sel)).toEqual(['[data-ask-card="words"]', '[data-ask-card="bars"]', '[data-ask-card="drivers"]', '[data-ask-card="web"]', ".move-actions .btn-primary"]);
     expect(t[0]!.say.en).toContain('"kaju katli" in 3 reviews');
     expect(t[1]!.say.en).toContain("4.3 stars; the middle shop nearby is 4.1");
     expect(t[3]!.say.en).toContain("missing from zomato.com and instagram.com");

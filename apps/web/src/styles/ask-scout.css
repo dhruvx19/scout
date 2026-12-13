@@ -22,6 +22,5 @@
 .sc-dot.is-pointed, .sc-self.is-pointed { outline-color: transparent; } /* SVG groups: the dot itself turns haldi instead */
 .sc-dot.is-pointed circle:last-child { fill: var(--haldi); stroke: var(--ink); stroke-width: 2; }
 .sc-bars li.is-pointed .sc-bar-track i { background: var(--haldi); }
-.sc-star.is-pointed { background: var(--haldi); outline-offset: 1px; border-radius: 50%; }
 @keyframes ask-point { 50% { outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .ask-bubble, .ask-answer, .is-pointed { animation: none; } }

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { Fragment, useEffect, useRef, useState, type Ref } from "react";
 import type { StreetReport } from "@scout/contracts";
 import { prefetchSpeech, speakSmart, stopSpeaking, whenSpeechIdle } from "../lib/voice";
 import { Bird } from "./Bird";
-import { barWidth, customerView, median, offsetMetres, reviewBars, shortCount, showLang, type ShowLang } from "./street-viz";
+import { barWidth, customerView, distanceLabel, FEW_REVIEWS, median, offsetMetres, plotScale, reviewBars, reviewStanding, shortCount, showLang, type ShowLang } from "./street-viz";
 import { SourceMark } from "./SourceMark";
 import { sourceOf } from "./sources";
 import "../styles/street-charts.css";
@@ -19,7 +19,6 @@ export function StreetCharts({ report }: { report: StreetReport }) {
       <div className="sc-sheet">
         <StreetPlot report={report} />
         <ReviewBars report={report} />
-        <RatingStrip report={report} />
         <CustomerSays report={report} lang={lang} />
         {!!report.web?.photos?.length && <Photos photos={report.web.photos} lang={lang} />}
         {report.nearby?.drivers?.length ? <Passersby nearby={report.nearby} lang={lang} /> : null}
@@ -39,7 +38,7 @@ export function StreetCards({ report, show }: { report: StreetReport; show: "cus
   const said = customerView(report);
   return (
     <>
-      {said.love.length + said.fix.length + said.catalogue.length > 0 && <CustomerSays report={report} lang={lang} />}
+      {said.love.length + said.fix.length > 0 && <CustomerSays report={report} lang={lang} />}
       <ReviewBars report={report} />
     </>
   );
@@ -139,92 +138,117 @@ export function speakAfterABeat(play: () => void): () => void {
   return cancel;
 }
 
-/** The street from above: the shop at the centre, each rival at its real distance and direction, rings at 250 m steps. */
+/**
+ * The street from above: the shop at the centre, each rival at its real distance and direction, on round rings. A stray
+ * listing far beyond the rest sits on the edge with its distance written beside it. Tap or focus a dot to name it.
+ */
 function StreetPlot({ report }: { report: StreetReport }) {
   const { shop } = report;
+  const [picked, setPicked] = useState<number | null>(null);
   if (shop.lat === undefined || shop.lng === undefined) return null;
   const pts = report.rivals
     .filter((r) => r.lat !== undefined && r.lng !== undefined)
-    .map((r) => ({ r, ...offsetMetres({ lat: shop.lat!, lng: shop.lng! }, { lat: r.lat!, lng: r.lng! }) }));
+    .map((r) => {
+      const o = offsetMetres({ lat: shop.lat!, lng: shop.lng! }, { lat: r.lat!, lng: r.lng! });
+      return { r, ...o, d: Math.hypot(o.dx, o.dy) };
+    });
   if (!pts.length) return null;
-  const far = Math.max(250, ...pts.map((p) => Math.hypot(p.dx, p.dy)));
-  const ringStep = [250, 500, 1000, 2000, 5000].find((step) => far / step <= 4) ?? 10_000;
-  const reach = Math.ceil(far / ringStep) * ringStep;
+  const { reach, rings, outlier } = plotScale(pts.map((p) => p.d));
   const S = 150 / reach; // svg units per metre, plot radius 150
-  const rings = Array.from({ length: reach / ringStep }, (_, i) => (i + 1) * ringStep);
   const ads = pts.filter((p) => p.r.runsMetaAds).length;
+  const strays = pts.filter((p) => outlier(p.d)).length;
+  const near = pts.length - strays;
+  const nearest = pts.reduce((a, b) => (b.d < a.d ? b : a));
+  const sel = picked !== null ? pts[picked] : undefined;
+  const lbl = (m: number) => (m >= 1000 ? `${m / 1000} km` : `${m} m`);
   return (
     <figure className="sc-card sc-plot" data-ask-card="plot">
-      <figcaption><b>Who is around you</b><span>{pts.length} similar {pts.length === 1 ? "shop" : "shops"} within {reach >= 1000 ? `${reach / 1000} km` : `${reach} m`}</span></figcaption>
-      <svg viewBox="-170 -170 340 340" role="img" aria-label={`${shop.title} at the centre with ${pts.length} similar ${pts.length === 1 ? "shop" : "shops"} around it`}>
-        {rings.map((m) => (
+      <figcaption>
+        <b>Who is around you</b>
+        <span className="sc-take">{near} similar {near === 1 ? "shop" : "shops"} within {lbl(reach)}{strays ? ` (${strays} farther out)` : ""}. Nearest: {nearest.r.title}, {distanceLabel(nearest.d)}.</span>
+      </figcaption>
+      <svg viewBox="-170 -170 340 340" role="group" aria-label={`${shop.title} at the centre with ${pts.length} similar ${pts.length === 1 ? "shop" : "shops"} around it`}>
+        {rings.map((m, i) => (
           <g key={m}>
-            <circle r={m * S} className="sc-ring" />
-            <text y={-m * S - 4} className="sc-ring-label">{m >= 1000 ? `${m / 1000} km` : `${m} m`}</text>
+            <circle r={m * S} className={`sc-ring${i === rings.length - 1 ? " is-edge" : ""}`} />
+            <text y={-m * S - 4} className="sc-ring-label">{lbl(m)}</text>
           </g>
         ))}
-        {pts.map(({ r, dx, dy }, i) => (
-          <g key={r.title + i} data-ask-key={r.title} className={`sc-dot${r.runsMetaAds ? " is-ads" : ""}`} transform={`translate(${dx * S} ${-dy * S})`} style={{ animationDelay: `${i * 60}ms` }}>
-            <title>{`${r.title}${r.rating ? ` · ★ ${r.rating.value.toFixed(1)} (${r.rating.count.toLocaleString("en-IN")})` : ""} · ${Math.round(Math.hypot(dx, dy))} m${r.runsMetaAds ? " · runs Meta ads" : ""}`}</title>
-            <circle r={12} className="sc-hit" />
-            <circle r={r.rating ? 4 + Math.min(6, Math.log10(r.rating.count + 1) * 1.6) : 4} />
-          </g>
-        ))}
+        {pts.map(({ r, dx, dy, d }, i) => {
+          const away = outlier(d);
+          const k = ((away ? reach : d) * S) / Math.max(d, 1);
+          const x = dx * k, y = -dy * k;
+          return (
+            <Fragment key={r.title + i}>
+              {/* beside the button, not inside it: the dot alone is the tap target */}
+              {away && <text className="sc-away" x={x + (x > 0 ? -10 : 10)} y={y + (y > 0 ? -12 : 18)} textAnchor={x > 0 ? "end" : "start"} aria-hidden="true">{distanceLabel(d)}</text>}
+              <g data-ask-key={r.title} tabIndex={0} role="button" aria-label={`${r.title}, ${distanceLabel(d)} away`}
+                className={`sc-dot${r.runsMetaAds ? " is-ads" : ""}${away ? " is-away" : ""}${picked === i ? " is-picked" : ""}`}
+                transform={`translate(${x} ${y})`} style={{ animationDelay: `${i * 60}ms` }}
+                onClick={() => setPicked(i)} onFocus={() => setPicked(i)}>
+                <title>{`${r.title}${r.rating ? ` · ★ ${r.rating.value.toFixed(1)} (${r.rating.count.toLocaleString("en-IN")})` : ""} · ${distanceLabel(d)}${r.runsMetaAds ? " · runs Meta ads" : ""}`}</title>
+                <circle r={14} className="sc-hit" />
+                <circle r={r.rating ? 4 + Math.min(6, Math.log10(r.rating.count + 1) * 1.6) : 4} />
+              </g>
+            </Fragment>
+          );
+        })}
         <g className="sc-self" data-ask-key={shop.title}>
           <circle r={9} />
-          <text y={24}>{shop.title.length > 22 ? `${shop.title.slice(0, 21)}…` : shop.title}</text>
+          <text y={24}>You</text>
         </g>
       </svg>
-      <p className="sc-note">Bigger dot, more reviews.{ads ? ` Ringed: runs Meta ads (${ads}).` : " None of these ran Meta ads under their own name."}</p>
+      {/* The key and a tapped shop share one line, so tapping never moves the card below. */}
+      <div className="sc-plot-foot" aria-live="polite">
+        {sel ? (
+          <p className="sc-picked">
+            <b>{sel.r.title}</b>
+            <span>{distanceLabel(sel.d)} away</span>
+            {sel.r.rating && <span>★ {sel.r.rating.value.toFixed(1)} · {sel.r.rating.count.toLocaleString("en-IN")} reviews</span>}
+            {sel.r.runsMetaAds && <span className="is-ads">runs Meta ads</span>}
+          </p>
+        ) : (
+          <ul className="sc-legend" aria-label="Key">
+            <li><i className="is-you" />You</li>
+            <li><i />Similar shop, bigger = more reviews</li>
+            {ads > 0 ? <li><i className="is-ads" />Runs Meta ads ({ads})</li> : <li>No Meta ads found nearby</li>}
+          </ul>
+        )}
+      </div>
     </figure>
   );
 }
 
+/**
+ * Google, in one list: every shop's review count as a bar to scale and its star rating beside it, the owner's row
+ * marked. The line above says where they stand, so the list is the proof, not the puzzle.
+ */
 function ReviewBars({ report }: { report: StreetReport }) {
-  const bars = reviewBars(report);
+  const bars = reviewBars(report, 6);
   if (bars.length < 2) return null;
   const max = Math.max(...bars.map((b) => b.count));
-  const mid = median(bars.filter((b) => !b.self).map((b) => b.count));
+  const st = reviewStanding(bars);
   const me = bars.find((b) => b.self);
+  const midStars = median(report.rivals.filter((r) => r.rating && r.rating.count >= FEW_REVIEWS).map((r) => r.rating!.value));
+  const take = st.kind === "lead" ? `You have the most reviews nearby, ${st.times}× the next shop.` : st.kind === "behind" ? `${st.leader} has ${st.times}× your reviews.` : "Shops nearby, by Google reviews.";
+  const stars = me?.rating !== undefined && midStars !== undefined ? ` Your ${me.rating.toFixed(1)} stars ${me.rating > midStars ? "beat" : me.rating < midStars ? "trail" : "match"} the usual ${midStars.toFixed(1)} here.` : "";
   return (
     <figure className="sc-card sc-bars" data-ask-card="bars">
       <figcaption>
-        <b><SourceMark of="maps" />Google reviews</b>
-        <span>{me && mid !== undefined ? (me.count >= mid ? `You have ${Math.round(me.count / Math.max(1, mid) * 10) / 10}× the middle shop` : `${shortCount(Math.round(mid - me.count))} more to reach the middle shop`) : "Shops nearby"}</span>
+        <b><SourceMark of="maps" />Google reviews and stars</b>
+        <span className="sc-take">{take}{stars}</span>
       </figcaption>
-      <ol>
+      <ol className="sc-rank">
         {bars.map((b, i) => (
-          <li key={b.title + i} data-ask-key={b.title} className={b.self ? "is-self" : ""} title={`${b.title}: ${b.count.toLocaleString("en-IN")} reviews`}>
+          <li key={b.title + i} data-ask-key={b.title} className={b.self ? "is-self" : ""} title={`${b.title}: ${b.count.toLocaleString("en-IN")} reviews${b.rating !== undefined ? `, ★ ${b.rating.toFixed(1)}` : ""}`}>
             <span className="sc-bar-name">{b.self ? "You" : b.title}</span>
+            <span className={`sc-rank-star${b.count < FEW_REVIEWS ? " is-few" : ""}`}>{b.rating !== undefined ? `★ ${b.rating.toFixed(1)}` : ""}</span>
             <span className="sc-bar-track"><i style={{ transform: `scaleX(${barWidth(b.count, max)})`, animationDelay: `${i * 50}ms` }} /></span>
-            <span className="sc-bar-val">{shortCount(b.count)}</span>
+            <span className="sc-bar-val">{shortCount(b.count)}<small> reviews</small></span>
           </li>
         ))}
       </ol>
-      <p className="sc-note">Square-root scale, so small shops stay visible.</p>
-    </figure>
-  );
-}
-
-function RatingStrip({ report }: { report: StreetReport }) {
-  const rated = [...report.rivals.filter((r) => r.rating && r.rating.count > 0).map((r) => ({ r, self: false })), ...(report.shop.rating ? [{ r: report.shop, self: true }] : [])];
-  if (rated.length < 3) return null;
-  const vals = rated.map(({ r }) => r.rating!.value);
-  const lo = Math.min(3.5, Math.floor(Math.min(...vals) * 2) / 2);
-  const x = (v: number) => ((v - lo) / (5 - lo)) * 100;
-  const mid = median(rated.filter((p) => !p.self).map(({ r }) => r.rating!.value));
-  const ticks = Array.from({ length: Math.round((5 - lo) * 2) + 1 }, (_, i) => lo + i / 2);
-  return (
-    <figure className="sc-card sc-stars" data-ask-card="stars">
-      <figcaption><b>Star rating</b><span>{report.shop.rating && mid !== undefined ? `You ${report.shop.rating.value.toFixed(1)} · middle shop ${mid.toFixed(1)}` : "Shops nearby"}</span></figcaption>
-      <div className="sc-strip">
-        {ticks.map((t) => <span key={t} className="sc-tick" style={{ left: `${x(t)}%` }}>{t.toFixed(1)}</span>)}
-        {mid !== undefined && <span className="sc-mid" style={{ left: `${x(mid)}%` }} title={`Middle shop: ${mid.toFixed(1)}`} />}
-        {rated.map(({ r, self }, i) => (
-          <span key={r.title + i} data-ask-key={r.title} className={`sc-star${self ? " is-self" : ""}`} style={{ left: `${x(r.rating!.value)}%`, top: self ? "50%" : `${30 + ((i * 37) % 40)}%` }}
-            title={`${self ? "You" : r.title}: ★ ${r.rating!.value.toFixed(1)}`} />
-        ))}
-      </div>
+      {bars.some((b) => b.count < FEW_REVIEWS) && <p className="sc-note">Faded stars come from fewer than {FEW_REVIEWS} reviews.</p>}
     </figure>
   );
 }
@@ -267,56 +291,53 @@ function useShowLang(): ShowLang {
 }
 
 const T = {
-  en: { title: "What your customers are telling you", sub: (n: number) => `from ${n} recent reviews`, love: "They love", loveDo: "Put these in your reel", fix: "They complain about", fixDo: "Fix before you pay for ads", stock: "Items listed online", stockDo: "Check price and availability before promoting.", none: "Not enough written reviews yet. Invite customers to leave honest feedback.", inReviews: (n: number) => `${n} reviews`, listed: "online listing", menu: "online menu", photos: "Real photos of your shop", photosSub: "Posted online by customers and listings. Not made by AI." },
-  hi: { title: "आपके ग्राहक क्या कह रहे हैं", sub: (n: number) => `${n} नए रिव्यू से`, love: "उन्हें पसंद है", loveDo: "रील में यही दिखाइए", fix: "उनकी शिकायत", fixDo: "विज्ञापन से पहले ठीक कीजिए", stock: "ऑनलाइन लिस्ट में दिखे आइटम", stockDo: "प्रचार से पहले दाम और उपलब्धता की पुष्टि करें।", none: "अभी लिखे हुए रिव्यू कम हैं। ग्राहकों से अपनी सच्ची राय लिखने को कहें।", inReviews: (n: number) => `${n} रिव्यू`, listed: "ऑनलाइन लिस्टिंग", menu: "ऑनलाइन मेन्यू", photos: "आपकी दुकान की असली तस्वीरें", photosSub: "ग्राहकों और लिस्टिंग ने ऑनलाइन डालीं। AI से नहीं बनीं।" },
+  en: { title: "What your customers are telling you", sub: (n: number) => `from ${n} recent Google reviews`, love: "Praised", loveDo: "Put these in your reel", fix: "Complaints", fixDo: "Fix these before you pay for ads", noLove: "No clear praise in recent reviews yet. Ask happy customers to write a line.", noFix: "No complaint comes up more than once in recent reviews.", also: "Also mentioned", stock: "Listed online, check before promoting:", none: "Not enough written reviews yet. Invite customers to leave honest feedback.", of: (n: number, all: number) => `${n} of ${all}`, photos: "Real photos of your shop", photosSub: "Posted online by customers and listings. Not made by AI." },
+  hi: { title: "आपके ग्राहक क्या कह रहे हैं", sub: (n: number) => `${n} नए Google रिव्यू से`, love: "तारीफ़", loveDo: "रील में यही दिखाइए", fix: "शिकायतें", fixDo: "विज्ञापन से पहले ठीक कीजिए", noLove: "हाल के रिव्यू में साफ़ तारीफ़ नहीं मिली। खुश ग्राहकों से एक लाइन लिखने को कहिए।", noFix: "हाल के रिव्यू में कोई शिकायत बार-बार नहीं आई।", also: "और ज़िक्र", stock: "ऑनलाइन लिस्ट में दिखे, प्रचार से पहले जाँचिए:", none: "अभी लिखे हुए रिव्यू कम हैं। ग्राहकों से अपनी सच्ची राय लिखने को कहें।", of: (n: number, all: number) => `${all} में ${n}`, photos: "आपकी दुकान की असली तस्वीरें", photosSub: "ग्राहकों और लिस्टिंग ने ऑनलाइन डालीं। AI से नहीं बनीं।" },
 } as const;
 
-/** One stroke for each review, bundled in fives the way a shopkeeper counts. Past twenty the number says it better. */
-function Tally({ n }: { n: number }) {
-  if (n > 20) return null;
-  const strokes = Array.from({ length: n }, (_, i) => {
-    const x = Math.floor(i / 5) * 24 + 2;
-    return i % 5 === 4 ? `M${x - 2} 12L${x + 16} 3` : `M${x + (i % 5) * 4} 2l${i % 2 ? -0.8 : 0.6} 12`;
-  });
-  const width = Math.ceil(n / 5) * 24 - (n % 5 ? (5 - (n % 5)) * 4 : 0);
-  return <svg className="sc-tally" width={width} height={16} viewBox={`0 0 ${width} 16`} aria-hidden><path d={strokes.join("")} /></svg>;
-}
+/** A review's first sentence, enough to hear the customer without reading the whole review. */
+const firstLine = (s?: string) => s?.replace(/^[\s"“\u200b]+|["”]+$/g, "").split(/(?<=[.!?।])\s/)[0]?.trim();
 
-/** A word customers keep using, how many reviews use it, and one of them. */
-function Said({ phrase, reviews, example, count }: { phrase: string; reviews: number; example?: string; count: string }) {
-  const line = example?.replace(/^["“]+|["”]+$/g, "");
+/** One theme: what customers say, a bar for how many of the reviews say it, and one of them in their words. */
+function Said({ phrase, reviews, example, all, of }: { phrase: string; reviews: number; example?: string; all: number; of: string }) {
+  const line = firstLine(example);
   return (
     <li data-ask-key={phrase} title={example}>
-      <p className="sc-said"><b>“{phrase}”</b><small><Tally n={reviews} />{count}</small></p>
-      {line && <blockquote>{line}</blockquote>}
+      <b className="sc-phrase">{phrase}</b>
+      <span className="sc-share"><i style={{ transform: `scaleX(${Math.min(1, reviews / Math.max(1, all))})` }} /></span>
+      <small>{of}</small>
+      {line && <q>{line}</q>}
     </li>
   );
 }
 
-/** What reviews actually say, alongside separately sourced items to verify with the owner. */
+/** What reviews say: praise beside complaints, always both, so the owner reads the balance in one look. */
 function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }) {
   const t = T[lang];
   const v = customerView(report);
-  const empty = !v.love.length && !v.fix.length && !v.catalogue.length;
+  const all = Math.max(report.reviewsRead, ...report.phrases.map((p) => p.reviews));
+  const empty = !v.love.length && !v.fix.length;
+  const side = (kind: "love" | "fix") => {
+    const list = v[kind];
+    return (
+      <section className={`is-${kind}`}>
+        <h4>{kind === "love" ? t.love : t.fix}</h4>
+        <p className="sc-cust-do">{kind === "love" ? t.loveDo : t.fixDo}</p>
+        {list.length
+          ? <ul>{list.map((p) => <Said key={p.phrase} {...p} all={all} of={t.of(p.reviews, all)} />)}</ul>
+          : <p className="sc-cust-none">{kind === "love" ? t.noLove : t.noFix}</p>}
+      </section>
+    );
+  };
   return (
     <figure className="sc-card sc-cust" data-ask-card="words" lang={lang === "hi" ? "hi" : "en"}>
       <figcaption><b>{t.title}</b><span>{t.sub(report.reviewsRead)}</span></figcaption>
-      {empty ? <p className="sc-empty">{t.none}</p> : (
-        <div className="sc-cust-cols">
-          {/* an empty column is noise: show only what customers actually said */}
-          {v.love.length > 0 && <section className="is-love">
-            <h4>{t.love}</h4><p className="sc-cust-do">{t.loveDo}</p>
-            <ul>{v.love.map((p) => <Said key={p.phrase} {...p} count={t.inReviews(p.reviews)} />)}</ul>
-          </section>}
-          {v.fix.length > 0 && <section className="is-fix">
-            <h4>{t.fix}</h4><p className="sc-cust-do">{t.fixDo}</p>
-            <ul>{v.fix.map((p) => <Said key={p.phrase} {...p} count={t.inReviews(p.reviews)} />)}</ul>
-          </section>}
-          {v.catalogue.length > 0 && <section className="is-stock">
-            <h4>{t.stock}</h4><p className="sc-cust-do">{t.stockDo}</p>
-            <ul>{v.catalogue.map((x) => <li key={x.item} data-ask-key={x.item}><b>{x.item}</b><small>{x.source === "menu" ? `${x.price ?? ""} ${t.menu}`.trim() : t.listed}</small></li>)}</ul>
-          </section>}
-        </div>
+      {empty ? <p className="sc-empty">{t.none}</p> : <div className="sc-cust-cols">{side("love")}{side("fix")}</div>}
+      {(v.mentioned.length > 0 || v.catalogue.length > 0) && (
+        <dl className="sc-cust-more">
+          {v.mentioned.length > 0 && <div><dt>{t.also}</dt><dd>{v.mentioned.map((m) => <span key={m} data-ask-key={m}>{m}</span>)}</dd></div>}
+          {v.catalogue.length > 0 && <div><dt>{t.stock}</dt><dd>{v.catalogue.map((x) => <span key={x.item} data-ask-key={x.item}>{x.item}{x.price ? ` ${x.price}` : ""}</span>)}</dd></div>}
+        </dl>
       )}
     </figure>
   );

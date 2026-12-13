@@ -12,8 +12,8 @@
   border: 0; background: var(--white); box-shadow: 0 -1px 0 var(--rule), -1px 0 0 var(--rule);
 }
 .sc-sheet > :is(.sc-cust, .sc-web, .sc-photos) { grid-column: 1 / -1; }
-.sc-sheet:has(> .sc-stars) > .sc-plot { grid-row: span 2; }
-.sc-sheet:not(:has(> .sc-plot)) > :is(.sc-stars, .sc-bars:not(.sc-nearby)) { grid-column: 1 / -1; }
+/* Who is around you and the Google ranking sit side by side, tops aligned; either one alone takes the full row. */
+.sc-sheet:not(:has(> .sc-plot)) > .sc-bars:not(.sc-nearby), .sc-sheet:not(:has(> .sc-bars:not(.sc-nearby))) > .sc-plot { grid-column: 1 / -1; }
 .sc-sheet:not(:has(> .sc-pass)) > .sc-nearby, .sc-sheet:not(:has(> .sc-nearby)) > .sc-pass { grid-column: 1 / -1; }
 /* A ring around an entry at the sheet's edge is drawn inside it, or the sheet would clip it. */
 .sc-sheet > .is-pointed { outline-offset: -3px; }
@@ -22,17 +22,21 @@
   .sc-sheet > .sc-card { grid-column: auto; grid-row: auto; }
 }
 
-/* Title, then what it found. */
-.sc-sheet > .sc-card > figcaption { display: grid; gap: 2px; margin: 0; color: var(--ink); font-size: var(--t-lg); line-height: 1.25; }
+/* Title, then what it found, in a sentence: the answer reads before the chart has to. */
+.sc-sheet > .sc-card > figcaption { display: grid; gap: 4px; margin: 0; color: var(--ink); font-size: var(--t-lg); line-height: 1.25; }
 .sc-sheet figcaption b { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-.sc-sheet figcaption span { color: var(--ink-2); font-size: var(--t-sm); }
+.sc-sheet figcaption span { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.45; }
+.sc-sheet figcaption .sc-take { max-width: 52ch; color: var(--ink); font-size: var(--t-md); }
 .sc-note { margin: 0; color: var(--ink-3); font-size: var(--t-xs); max-width: 60ch; }
 .sc-note a { color: inherit; }
 .sc-empty { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
 
 /* The street from above. */
-.sc-plot svg { width: 100%; max-height: 340px; overflow: visible; }
-.sc-ring { fill: none; stroke: var(--rule); }
+.sc-plot { grid-template-rows: auto 1fr auto; }
+.sc-plot svg { width: 100%; max-height: 320px; overflow: visible; align-self: center; }
+.sc-ring { fill: none; stroke: var(--rule); stroke-dasharray: 3 4; }
+.sc-ring.is-edge { stroke-dasharray: none; }
+.sc-ring-label { paint-order: stroke; stroke: var(--white); stroke-width: 3px; stroke-linejoin: round; }
 .sc-ring-label { fill: var(--ink-3); font-family: var(--mono); font-size: 9px; text-anchor: middle; } /* taste-allow font-size-literal: SVG user units inside a scaled viewBox, not CSS type */
 .sc-dot { animation: sc-pop 420ms var(--out) both; }
 .sc-dot circle:last-child { fill: var(--ink-2); stroke: var(--white); stroke-width: 2; }
@@ -40,12 +44,41 @@
 .sc-dot .sc-hit { fill: transparent; }
 .sc-dot:hover circle:last-child { fill: var(--ink); }
 .sc-self circle { fill: var(--haldi); stroke: var(--ink); stroke-width: 2; }
-.sc-self text { /* taste-allow font-size-literal: SVG user units inside a scaled viewBox */ font-size: 11px; font-weight: 650; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--white); stroke-width: 4px; }
+.sc-self text { /* taste-allow font-size-literal: SVG user units inside a scaled viewBox */ font-size: 12px; font-weight: 650; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--white); stroke-width: 4px; }
 @keyframes sc-pop { from { opacity: 0; transform: scale(0.4); } }
+
+/* Tap a dot: its name, distance and stars replace the key, on the same line. */
+.sc-dot { cursor: pointer; outline: none; }
+.sc-dot:focus-visible .sc-hit, .sc-dot.is-picked .sc-hit { fill: color-mix(in srgb, var(--haldi) 35%, transparent); }
+.sc-dot.is-picked circle:last-child { fill: var(--ink); }
+.sc-dot.is-away circle:last-child { fill: var(--white); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.sc-away { fill: var(--ink-2); font-family: var(--mono); font-size: 9px; } /* taste-allow font-size-literal: SVG user units inside a scaled viewBox */
+.sc-plot-foot { min-height: 2.6em; padding-top: 10px; border-top: 1px solid var(--rule); }
+.sc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: var(--t-xs); }
+.sc-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.sc-legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-2); }
+.sc-legend i.is-you { background: var(--haldi); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.sc-legend i.is-ads { box-shadow: 0 0 0 2px var(--rani); }
+.sc-picked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+.sc-picked b { color: var(--ink); }
+.sc-picked .is-ads { padding: 1px 8px; border-radius: var(--r-chip); background: var(--ink); color: var(--white); font-size: var(--t-xs); font-weight: 600; }
 
 /* Bars: the shop's own is the only coloured one. */
 .sc-bars ol { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .sc-bars li { display: grid; grid-template-columns: minmax(0, 9rem) 1fr 3.2rem; gap: 12px; align-items: center; font-size: var(--t-sm); }
+
+/* The Google ranking: each shop's name in full with its stars and review count, and the count drawn to scale under it.
+   One grid for every row, so stars and counts line up down the list. */
+.sc-bars .sc-rank { gap: 0; }
+.sc-bars .sc-rank li { grid-template-columns: minmax(0, 1fr) 3.6rem 6.5rem; gap: 4px 12px; padding: 8px 8px 10px; border-top: 1px solid var(--rule); }
+.sc-bars .sc-rank li:first-child { border-top: 0; }
+.sc-bars .sc-rank .sc-bar-track { grid-column: 1 / -1; grid-row: 2; height: 6px; }
+.sc-bars .sc-rank .sc-bar-val small { color: var(--ink-3); font-family: var(--sans); }
+.sc-bars .sc-rank li.is-self { border-radius: var(--r-tiny); border-top-color: transparent; background: color-mix(in srgb, var(--haldi) 18%, var(--white)); }
+.sc-bars .sc-rank li.is-self + li { border-top-color: transparent; }
+.sc-bars .sc-rank li.is-self .sc-bar-track { height: 8px; }
+.sc-rank-star { color: var(--ink); font: 500 var(--t-xs) var(--mono); white-space: nowrap; }
+.sc-rank-star.is-few { color: var(--ink-3); }
 .sc-bar-name { overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
 .sc-bar-track { height: 6px; }
 .sc-bar-track i { display: block; height: 100%; border-radius: var(--r-chip); background: color-mix(in srgb, var(--ink) 22%, var(--white)); transform-origin: left; animation: sc-grow 700ms var(--out) both; }
@@ -54,29 +87,37 @@
 .sc-bars li.is-self .sc-bar-track i { background: var(--haldi); }
 .sc-bar-val { color: var(--ink-2); font: 500 var(--t-xs) var(--mono); text-align: right; }
 @keyframes sc-grow { from { transform: scaleX(0); } }
-@media (max-width: 480px) { .sc-bars li { grid-template-columns: minmax(0, 7.2rem) 1fr 2.8rem; gap: 8px; } }
+@media (max-width: 480px) {
+  .sc-bars li { grid-template-columns: minmax(0, 7.2rem) 1fr 2.8rem; gap: 8px; }
+  .sc-bars .sc-rank li { grid-template-columns: minmax(0, 1fr) 3.4rem 5.6rem; gap: 4px 8px; padding-inline: 4px; }
+}
 
-.sc-strip { position: relative; height: 64px; margin: 0 8px 20px; border-bottom: 1px solid var(--ink); }
-.sc-tick { position: absolute; bottom: -20px; transform: translateX(-50%); color: var(--ink-3); font: 400 var(--t-xs) var(--mono); }
-.sc-mid { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--ink-3); }
-.sc-star { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border: 2px solid var(--white); border-radius: 50%; background: var(--ink-3); animation: sc-pop 420ms var(--out) both; }
-.sc-star.is-self { z-index: 1; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-color: var(--ink); background: var(--haldi); }
 
-/* What customers say: each word big, a tally stroke per review that uses it, and one of those reviews under it. */
-.sc-cust-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px 48px; }
-.sc-cust-cols h4 { margin: 0; font-size: var(--t-md); }
-.sc-cust-do { margin: 2px 0 0; color: var(--ink-3); font-size: var(--t-sm); }
-.sc-cust-cols ul { display: grid; margin: 10px 0 0; padding: 0; list-style: none; }
-.sc-cust-cols li { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
-.sc-cust-cols li:last-child { padding-bottom: 0; }
-.sc-said { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0; }
-.sc-said b { font: 600 var(--t-2xl) / 1.15 var(--serif); letter-spacing: -0.02em; }
-.sc-said small { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); font: 500 var(--t-xs) var(--mono); white-space: nowrap; }
-.sc-tally { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.sc-sheet .sc-cust blockquote { display: -webkit-box; overflow: hidden; margin: 0; padding: 0; border: 0; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.is-love .sc-said b, .is-love .sc-tally { color: var(--indigo); }
-.is-stock li { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; font-size: var(--t-sm); }
-.is-stock li small { color: var(--ink-3); font: 400 var(--t-xs) var(--mono); }
+/* What customers say: praise beside complaints, always both. Each theme is a plain word, a bar for how many of the
+   reviews say it, and one line from one of them. Indigo is what customers said; ochre marks the complaints side. */
+.sc-cust-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(24px, 4vw, 48px); }
+.sc-cust-cols section { display: grid; align-content: start; }
+.sc-cust-cols h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--t-md); }
+.sc-cust-cols h4::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--indigo); }
+.sc-cust-cols .is-fix h4::before { background: var(--ochre); }
+.sc-cust-do { margin: 2px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
+.sc-cust-cols ul { display: grid; margin: 12px 0 0; padding: 0; list-style: none; }
+.sc-cust-cols li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(48px, 30%) 4.2rem; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--rule); }
+.sc-phrase { overflow: hidden; color: var(--ink); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sc-phrase::first-letter { text-transform: uppercase; } /* taste-allow tracked-caps: sentence case for a review phrase ("quality" to "Quality"), not a caps label */
+.sc-share { height: 8px; border-radius: var(--r-chip); background: var(--paper-2); overflow: hidden; }
+.sc-share i { display: block; height: 100%; border-radius: inherit; background: var(--indigo); transform-origin: left; }
+.is-fix .sc-share i { background: var(--ochre); }
+.sc-cust-cols li small { color: var(--ink-2); font: 500 var(--t-xs) var(--mono); text-align: right; white-space: nowrap; }
+.sc-cust-cols li q { grid-column: 1 / -1; overflow: hidden; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.sc-cust-none { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: var(--t-sm); }
+.sc-cust-more { display: grid; gap: 8px; margin: 0; padding-top: 14px; border-top: 1px solid var(--rule); font-size: var(--t-sm); }
+.sc-cust-more div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.sc-cust-more dt { color: var(--ink-2); }
+.sc-cust-more dd { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.sc-cust-more dd span { padding: 2px 10px; border-radius: var(--r-chip); background: var(--paper-2); color: var(--ink); }
+.sc-cust-more dd span::first-letter { text-transform: uppercase; } /* taste-allow tracked-caps: sentence case for a review phrase, not a caps label */
+@media (max-width: 640px) { .sc-cust-cols { grid-template-columns: minmax(0, 1fr); } }
 
 /* Real photos, credited underneath, so nothing is printed over the picture. */
 .sc-photos ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 14px; margin: 0; padding: 0; overflow-x: auto; list-style: none; }
@@ -103,4 +144,4 @@
 .sc-web-stat { grid-column: 2 / -1; padding-bottom: 8px; color: var(--indigo); font: 500 var(--t-xs) var(--mono); }
 .sc-web-own { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
 
-@media (prefers-reduced-motion: reduce) { .sc-dot, .sc-star, .sc-bar-track i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sc-dot, .sc-bar-track i { animation: none; } }

@@ -31,7 +31,7 @@ export function tourFor(r: StreetReport, moveHeadline?: string): CoachStep[] {
   if (r.shop.rating && mid !== undefined) {
     const up = r.shop.rating.value >= mid;
     steps.push({
-      sel: '[data-ask-card="stars"]',
+      sel: '[data-ask-card="bars"]', // stars sit beside the review counts in one ranking
       say: {
         en: `You're at ${r.shop.rating.value.toFixed(1)} stars; the middle shop nearby is ${mid.toFixed(1)}. ${up ? "That's an edge: say it out loud." : "Ask happy customers for a review this week."}`,
         hi: `आपकी रेटिंग ${r.shop.rating.value.toFixed(1)} है, आसपास की बीच वाली दुकान की ${mid.toFixed(1)}। ${up ? "ये आपकी ताक़त है, इसे बताइए।" : "इस हफ़्ते खुश ग्राहकों से रिव्यू माँगिए।"}`,
