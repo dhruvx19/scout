@@ -3,7 +3,6 @@ import { Bird } from "./Bird";
 import { voskPossible } from "../lib/vosk-ear";
 import { NO_EAR_MESSAGE, recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
 import type { TurnOutcome } from "../lib/voice-session";
-import { voiceSampleText, type VoiceLang } from "../lib/voice-text";
 import { fixScoutWords } from "../lib/turn-taking";
 import { GREETING, HERO_LANGS, heroLangOf, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
 import "../styles/hero-ask.css";
@@ -59,16 +58,6 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
     const t = setTimeout(() => { setTryIdx((i) => i + 1); setTyped(0); }, 2600);
     return () => clearTimeout(t);
   }, [showExample, typed, example]);
-
-  // "Hear Scout": one sample line in Hindi or English, in the same Sarvam voice a conversation uses. Tap again to stop.
-  const [hearing, setHearing] = useState<VoiceLang | null>(null);
-  const hear = (l: VoiceLang) => {
-    if (hearing === l) { stopSpeaking(); setHearing(null); return; }
-    const words = voiceSampleText(l);
-    setLine(words);
-    setHearing(l);
-    void speakSmart(words, l, true, () => setHearing((h) => (h === l ? null : h))).catch(() => setHearing(null));
-  };
 
   const say = (words: string, then?: () => void, language = lang) => {
     setLine(words);
@@ -200,8 +189,6 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   };
 
   const talking = phase === "listening" || phase === "greeting";
-  // Talking to Scout stops a sample, so its dot goes out too.
-  useEffect(() => { if (talking) setHearing(null); }, [talking]);
   // Scout's circle lights up as the pointer comes near it: --near goes 0 → 1 within 260 px of its centre.
   const birdRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -267,21 +254,6 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
             <>Tap <b>Scout</b> to talk<span className="ha-desk"> or press <kbd>Space</kbd></span></>
           )}
         </p>
-        {!talking && (
-          <p className="ha-hear">
-            <span className="ha-hear-k">Hear Scout</span>
-            {(["hi-IN", "en-IN"] as const).map((l, i) => (
-              <span key={l} className="ha-hear-item">
-                {i > 0 && <span aria-hidden="true" className="ha-hear-sep">·</span>}
-                <button type="button" className="ha-hear-link" lang={l === "hi-IN" ? "hi" : "en"} aria-pressed={hearing === l}
-                  aria-label={hearing === l ? (l === "hi-IN" ? "Stop Scout's Hindi sample" : "Stop Scout's English sample") : l === "hi-IN" ? "Hear Scout speak Hindi" : "Hear Scout speak English"}
-                  onClick={() => hear(l)}>
-                  <i aria-hidden="true" />{l === "hi-IN" ? "हिन्दी" : "English"}
-                </button>
-              </span>
-            ))}
-          </p>
-        )}
         {(struggle > 0 || here || help) && (<>
         <button type="button" className="ha-here" onClick={() => { setHelp(false); setHere((h) => !h); }} aria-expanded={here}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" /><circle cx="10" cy="8" r="2.2" /></svg>
