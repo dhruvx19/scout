@@ -69,7 +69,7 @@ describe("direct Sarvam providers", () => {
     expect(Buffer.from(s.audio).toString()).toBe("MP3DATA");
     expect(s.mime).toBe("audio/mpeg");
     expect(calls.tts![0]).toMatchObject({
-      text: "नमस्ते, ये 500 रुपये offer आज live है।",
+      text: "नमस्ते, ये 500 रुपये ऑफ़र आज लाइव है।",
       model: "bulbul:v4-flash",
       speaker: "kavya_hi_conversational",
       language_code: "hi-IN",
@@ -96,13 +96,13 @@ describe("direct Sarvam providers", () => {
   });
   it("normalizes Hinglish to Devanagari and clarifies English symbols, units, and acronyms", () => {
     expect(prepareSpokenText("Namaste, main Scout hoon. Aapki dukaan ka naam aur area kya hai?", "hi-IN")).toBe(
-      "नमस्ते, मैं स्काउट हूँ। आपकी दुकान का नाम और area क्या है?",
+      "नमस्ते, मैं स्काउट हूँ। आपकी दुकान का नाम और एरिया क्या है?",
     );
     expect(prepareSpokenText("Aaj Main busy hoon, aur 12th Main, Indiranagar mein dukaan hai.", "hi-IN")).toBe(
-      "आज मैं busy हूँ, और 12th Main, Indiranagar में दुकान है।",
+      "आज मैं बिज़ी हूँ, और 12th Main, Indiranagar में दुकान है।",
     );
     expect(prepareSpokenText('Iss hafte "filter coffee" promote karo. Aapki rating 4.3 hai, lagbhag 120 m door.', "hi-IN")).toBe(
-      "इस हफ़्ते filter coffee promote करो। आपकी rating 4 पॉइंट 3 है, लगभग 120 मीटर दूर।",
+      "इस हफ़्ते filter coffee प्रमोट करो। आपकी रेटिंग 4 पॉइंट 3 है, लगभग 120 मीटर दूर।",
     );
     expect(
       prepareSpokenText("Found it: Masala & Co. Café on 12th Main Rd. ₹500/month vs ₹1,200 AI tools, 500 m away…", "en-IN"),
@@ -112,7 +112,7 @@ describe("direct Sarvam providers", () => {
     );
     // Kavya is a woman: her own first person turns feminine, a customer's quoted words stay as they were said.
     expect(prepareSpokenText('Achha, main abhi dekh raha hoon. Ek customer ne likha "main roz aata hoon".', "hi-IN", { female: true })).toBe(
-      "अच्छा, मैं अभी देख रही हूँ। एक customer ne लिखा main roz aata hoon.",
+      "अच्छा, मैं अभी देख रही हूँ। एक कस्टमर ne लिखा main roz aata hoon.",
     );
     expect(prepareSpokenText("Customers raise it more often than ads answer it.", "hi-IN")).toBe(
       "Customers raise it more often than ads answer it.",

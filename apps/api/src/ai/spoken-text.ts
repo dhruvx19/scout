@@ -364,6 +364,29 @@ const CONTEXTUAL_HINDI_WORDS: Readonly<Record<string, string>> = {
   lo: "लो",
 };
 
+/**
+ * English words a North Indian shopkeeper uses inside Hindi, spelled as they say them. Left in Roman script, Bulbul
+ * switches to an English accent mid-sentence ("offer" as an American would say it), which is what makes a Hindi line
+ * sound dubbed. Only lowercase words are rewritten, plus the brands below, so shop names ("Ajanta Sweets") stay as typed.
+ */
+const LOANWORDS: Readonly<Record<string, string>> = {
+  offer: "ऑफ़र", offers: "ऑफ़र", discount: "डिस्काउंट", sale: "सेल", price: "प्राइस", rate: "रेट", budget: "बजट",
+  promote: "प्रमोट", promotion: "प्रमोशन", marketing: "मार्केटिंग", brand: "ब्रांड", brands: "ब्रांड्स",
+  reel: "रील", reels: "रील्स", post: "पोस्ट", posts: "पोस्ट", story: "स्टोरी", video: "वीडियो", photo: "फ़ोटो", photos: "फ़ोटो",
+  poster: "पोस्टर", ad: "ऐड", ads: "ऐड्स", review: "रिव्यू", reviews: "रिव्यूज़", rating: "रेटिंग", comment: "कमेंट", comments: "कमेंट्स",
+  customer: "कस्टमर", customers: "कस्टमर्स", shop: "शॉप", area: "एरिया", market: "मार्केट", order: "ऑर्डर", orders: "ऑर्डर्स",
+  delivery: "डिलीवरी", online: "ऑनलाइन", live: "लाइव", sample: "सैंपल", data: "डेटा", report: "रिपोर्ट", brief: "ब्रीफ़",
+  version: "वर्ज़न", link: "लिंक", search: "सर्च", list: "लिस्ट", listing: "लिस्टिंग", listings: "लिस्टिंग", page: "पेज",
+  screen: "स्क्रीन", button: "बटन", app: "ऐप", call: "कॉल", message: "मैसेज", number: "नंबर", time: "टाइम", minute: "मिनट",
+  busy: "बिज़ी", ready: "रेडी", free: "फ़्री", sorry: "सॉरी", please: "प्लीज़", okay: "ओके", ok: "ओके", thank: "थैंक", thanks: "थैंक्स",
+  idea: "आइडिया", plan: "प्लान", tip: "टिप", trend: "ट्रेंड", trending: "ट्रेंडिंग", festival: "फ़ेस्टिवल", gift: "गिफ़्ट", gifting: "गिफ़्टिंग",
+  sweets: "स्वीट्स", coffee: "कॉफ़ी", cafe: "कैफ़े", menu: "मेन्यू", combo: "कॉम्बो", pack: "पैक", stock: "स्टॉक", new: "न्यू",
+};
+const LOAN_BRANDS: Readonly<Record<string, string>> = {
+  Instagram: "इंस्टाग्राम", WhatsApp: "व्हाट्सऐप", Whatsapp: "व्हाट्सऐप", Google: "गूगल", Maps: "मैप्स", Facebook: "फ़ेसबुक",
+  YouTube: "यूट्यूब", Reddit: "रेडिट", Diwali: "दिवाली", Holi: "होली",
+};
+
 const EN_ACRONYMS: Readonly<Record<string, string>> = {
   AI: "A I",
   UI: "U I",
@@ -545,6 +568,8 @@ function transliterateHinglishToDevanagari(text: string): string {
     if (Object.hasOwn(CONTEXTUAL_HINDI_WORDS, lower)) return CONTEXTUAL_HINDI_WORDS[lower]!;
     return token;
   });
+  // English loanwords, said the North Indian way. Lowercase only, so a capitalised shop or product name is kept.
+  out = out.replace(/\b[A-Za-z]+\b/g, (token) => LOAN_BRANDS[token] ?? (token === token.toLowerCase() && Object.hasOwn(LOANWORDS, token) ? LOANWORDS[token]! : token));
 
   return out;
 }
