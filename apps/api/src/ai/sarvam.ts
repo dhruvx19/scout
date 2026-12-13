@@ -91,10 +91,9 @@ type VoiceProfile = VoiceTuning & {
 };
 
 /**
- * Scout's voice (`scout`) is Bulbul v4 Flash `kavya_hi_conversational` with a bright, birdlike lift that still reads as a
- * young woman, not a cartoon: Hindi `pitch: 0.25, pace: 1.05` raised her median pitch from about 240 to 286 Hz (three
- * semitones) and quickened her about 7%, measured over three runs each on 2026-12-13. Past `pitch: 0.3` her peaks pass
- * 360 Hz and turn squeaky. English gets a little less lift, because high pitch sounds more synthetic in English.
+ * Scout's voice (`scout`) is Bulbul v4 Flash `kavya_hi_conversational` at her natural pitch and pace. A lifted pitch
+ * (`0.25`, tried 2026-12-13 for a brighter "birdlike" sound) bent her vowels and lost the North Indian accent; the owner
+ * picked the natural voice by ear. Don't shift her pitch or pace to change her character: change the words instead.
  * `temperature` showed no reliable effect, so it is left to Sarvam. `prepareSpokenText` handles pronunciation and register.
  * Reel voice-overs (`narrator`) keep Bulbul v3's adult default.
  * Persona ids are model-specific: v3 rejects a v4 id and v4-flash rejects a v3 speaker name.
@@ -106,8 +105,8 @@ const KAVYA_WARM_INFLUENCER_PROFILE: VoiceProfile = {
   speech_sample_rate: 24000,
   enable_preprocessing: true,
   byLang: {
-    "hi-IN": { pitch: 0.25, pace: 1.05 },
-    "en-IN": { pitch: 0.2, pace: 1.03 },
+    "hi-IN": { pitch: 0, pace: 1.0 },
+    "en-IN": { pitch: 0, pace: 1.0 },
   },
 };
 
