@@ -86,6 +86,9 @@ describe("buildStreetReport (replay sample)", () => {
     expect(kinds).toEqual(expect.arrayContaining(["rank", "reviews", "ads", "voice", "complaint"]));
     const reviews = report.findings.find((f) => f.kind === "reviews")!;
     expect(reviews.text).toContain("1,280 Google reviews, above the sample median of 1,217.5 across 8 peers (index 105");
+    // The analyst's line keeps the exact median; what Scout says out loud is a whole number of reviews.
+    expect(reviews.spoken).toContain("beech ka aankda 1,218 hai");
+    expect(reviews.spoken).not.toMatch(/\d\.5/);
     const ads = report.findings.find((f) => f.kind === "ads")!;
     expect(ads.text).toContain("2 of 5 checked peers had a name-matched Meta Ad Library result");
     const voice = report.findings.find((f) => f.kind === "voice")!;

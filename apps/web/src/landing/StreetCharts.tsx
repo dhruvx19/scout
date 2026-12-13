@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { Fragment, useEffect, useRef, useState, type Ref } from "react";
 import type { StreetReport } from "@scout/contracts";
 import { prefetchSpeech, speakSmart, stopSpeaking, whenSpeechIdle } from "../lib/voice";
 import { Bird } from "./Bird";
-import { barWidth, customerView, median, offsetMetres, reviewBars, shortCount, showLang, type ShowLang } from "./street-viz";
+import { barWidth, customerView, distanceLabel, median, offsetMetres, plotScale, reviewBars, shortCount, showLang, type ShowLang } from "./street-viz";
 
 /**
  * The street report as pictures a shopkeeper reads at a glance, and as Scout's voice for one who would rather listen:
@@ -121,43 +121,79 @@ export function speakAfterABeat(play: () => void): () => void {
   return cancel;
 }
 
-/** The street from above: the shop at the centre, each rival at its real distance and direction, rings at 250 m steps. */
+/**
+ * The street from above: the shop at the centre, each rival at its real distance and direction, on round rings. A stray
+ * listing far beyond the rest sits on the edge with its distance written beside it. Tap or focus a dot to name it.
+ */
 function StreetPlot({ report }: { report: StreetReport }) {
   const { shop } = report;
+  const [picked, setPicked] = useState<number | null>(null);
   if (shop.lat === undefined || shop.lng === undefined) return null;
   const pts = report.rivals
     .filter((r) => r.lat !== undefined && r.lng !== undefined)
-    .map((r) => ({ r, ...offsetMetres({ lat: shop.lat!, lng: shop.lng! }, { lat: r.lat!, lng: r.lng! }) }));
+    .map((r) => {
+      const o = offsetMetres({ lat: shop.lat!, lng: shop.lng! }, { lat: r.lat!, lng: r.lng! });
+      return { r, ...o, d: Math.hypot(o.dx, o.dy) };
+    });
   if (!pts.length) return null;
-  const far = Math.max(250, ...pts.map((p) => Math.hypot(p.dx, p.dy)));
-  const ringStep = far > 1500 ? 1000 : far > 600 ? 500 : 250;
-  const reach = Math.ceil(far / ringStep) * ringStep;
+  const { reach, rings, outlier } = plotScale(pts.map((p) => p.d));
   const S = 150 / reach; // svg units per metre, plot radius 150
-  const rings = Array.from({ length: reach / ringStep }, (_, i) => (i + 1) * ringStep);
   const ads = pts.filter((p) => p.r.runsMetaAds).length;
+  const strays = pts.filter((p) => outlier(p.d)).length;
+  const near = pts.length - strays;
+  const sel = picked !== null ? pts[picked] : undefined;
+  const lbl = (m: number) => (m >= 1000 ? `${m / 1000} km` : `${m} m`);
   return (
     <figure className="sc-card sc-plot" data-ask-card="plot">
-      <figcaption><b>Who is around you</b><span>{pts.length} similar shops within {reach >= 1000 ? `${reach / 1000} km` : `${reach} m`}</span></figcaption>
-      <svg viewBox="-170 -170 340 340" role="img" aria-label={`${shop.title} at the centre with ${pts.length} similar shops around it`}>
-        {rings.map((m) => (
+      <figcaption>
+        <b>Who is around you</b>
+        <span>{near} similar {near === 1 ? "shop" : "shops"} within {lbl(reach)}{strays ? `, ${strays} farther` : ""}</span>
+      </figcaption>
+      <svg viewBox="-170 -170 340 340" role="group" aria-label={`${shop.title} at the centre with ${pts.length} similar shops around it`}>
+        {rings.map((m, i) => (
           <g key={m}>
-            <circle r={m * S} className="sc-ring" />
-            <text y={-m * S - 4} className="sc-ring-label">{m >= 1000 ? `${m / 1000} km` : `${m} m`}</text>
+            <circle r={m * S} className={`sc-ring${i === rings.length - 1 ? " is-edge" : ""}`} />
+            <text y={-m * S - 4} className="sc-ring-label">{lbl(m)}</text>
           </g>
         ))}
-        {pts.map(({ r, dx, dy }, i) => (
-          <g key={r.title + i} data-ask-key={r.title} className={`sc-dot${r.runsMetaAds ? " is-ads" : ""}`} transform={`translate(${dx * S} ${-dy * S})`} style={{ animationDelay: `${i * 60}ms` }}>
-            <title>{`${r.title}${r.rating ? ` · ★ ${r.rating.value.toFixed(1)} (${r.rating.count.toLocaleString("en-IN")})` : ""} · ${Math.round(Math.hypot(dx, dy))} m${r.runsMetaAds ? " · runs Meta ads" : ""}`}</title>
-            <circle r={12} className="sc-hit" />
-            <circle r={r.rating ? 4 + Math.min(6, Math.log10(r.rating.count + 1) * 1.6) : 4} />
-          </g>
-        ))}
+        {pts.map(({ r, dx, dy, d }, i) => {
+          const away = outlier(d);
+          const k = (away ? reach : d) * S / Math.max(d, 1);
+          const x = dx * k, y = -dy * k;
+          return (
+            <Fragment key={r.title + i}>
+            {/* beside the button, not inside it: the dot alone is the tap target */}
+            {away && <text className="sc-away" x={x + (x > 0 ? -10 : 10)} y={y + (y > 0 ? -12 : 18)} textAnchor={x > 0 ? "end" : "start"} aria-hidden="true">{distanceLabel(d)}</text>}
+            <g data-ask-key={r.title} tabIndex={0} role="button" aria-label={`${r.title}, ${distanceLabel(d)} away`}
+              className={`sc-dot${r.runsMetaAds ? " is-ads" : ""}${away ? " is-away" : ""}${picked === i ? " is-picked" : ""}`}
+              transform={`translate(${x} ${y})`} style={{ animationDelay: `${i * 60}ms` }}
+              onClick={() => setPicked(i)} onFocus={() => setPicked(i)}>
+              <title>{`${r.title}${r.rating ? ` · ★ ${r.rating.value.toFixed(1)} (${r.rating.count.toLocaleString("en-IN")})` : ""} · ${distanceLabel(d)}${r.runsMetaAds ? " · runs Meta ads" : ""}`}</title>
+              <circle r={14} className="sc-hit" />
+              <circle r={r.rating ? 4 + Math.min(6, Math.log10(r.rating.count + 1) * 1.6) : 4} />
+            </g>
+            </Fragment>
+          );
+        })}
         <g className="sc-self" data-ask-key={shop.title}>
           <circle r={9} />
           <text y={24}>{shop.title.length > 22 ? `${shop.title.slice(0, 21)}…` : shop.title}</text>
         </g>
       </svg>
-      <p className="sc-note">Bigger dot, more reviews.{ads ? ` Ringed: runs Meta ads (${ads}).` : " None of these ran Meta ads under their own name."}</p>
+      {sel ? (
+        <p className="sc-picked" aria-live="polite">
+          <b>{sel.r.title}</b>
+          <span>{distanceLabel(sel.d)} away</span>
+          {sel.r.rating && <span>★ {sel.r.rating.value.toFixed(1)} · {sel.r.rating.count.toLocaleString("en-IN")} reviews</span>}
+          {sel.r.runsMetaAds && <span className="is-ads">runs Meta ads</span>}
+        </p>
+      ) : (
+        <ul className="sc-legend" aria-label="Key">
+          <li><i className="is-you" />You</li>
+          <li><i />Similar shop, bigger means more reviews</li>
+          {ads > 0 && <li><i className="is-ads" />Runs Meta ads ({ads})</li>}
+        </ul>
+      )}
     </figure>
   );
 }

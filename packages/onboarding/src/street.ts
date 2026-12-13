@@ -48,6 +48,8 @@ const mapsUrlOf = (p: PlaceRow) =>
 const adsLibraryUrl = (name: string) =>
   `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&q=${encodeURIComponent(name)}&search_type=keyword_unordered`;
 const fmtInt = (n: number) => n.toLocaleString("en-IN");
+/** For lines Scout says: a median of an even count can land on ".5", and nobody has half a review. */
+const sayInt = (n: number) => Math.round(n).toLocaleString("en-IN");
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 /** The speech route's limit (MAX_SPEAK_CHARS): a longer line is refused and Scout loses its own voice. */
@@ -438,11 +440,11 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     const st = standing(count, rivals.flatMap(p => p.rating && Number.isSafeInteger(p.rating.count) && p.rating.count >= 0 ? [p.rating.count] : []));
     const where = st ? ` More than ${st.beats} of ${st.of} peers${st.toMedian ? `; ${fmtInt(st.toMedian)} more reviews would reach the median` : ""}.` : "";
     const index = countMedian > 0 ? ` (index ${(count / countMedian * 100).toFixed(0)}; peer median = 100)` : "";
-    beats.reviews = `Google pe aapke ${fmtInt(count)} reviews hain, aur baaki dukaanon ka beech ka aankda ${fmtInt(countMedian)} hai${count > countMedian ? ". Aap aage hain!" : count < countMedian ? ". Thoda aur chalna hai." : ", yaani barabari."}`;
+    beats.reviews = `Google pe aapke ${fmtInt(count)} reviews hain, aur baaki dukaanon ka beech ka aankda ${sayInt(countMedian)} hai${count > countMedian ? ". Aap aage hain!" : count < countMedian ? ". Thoda aur chalna hai." : ", yaani barabari."}`;
     findings.push({
       kind: "reviews",
       text: `${shop.title} has ${fmtInt(count)} Google reviews, ${position} the sample median of ${fmtInt(countMedian)} across ${benchmark.countCoverage} peers${index}.${where}`,
-      spoken: `Aapke ${fmtInt(count)} Google reviews hain. ${benchmark.countCoverage} milti-julti dukaanon ka beech ka aankda ${fmtInt(countMedian)} hai.`,
+      spoken: `Aapke ${fmtInt(count)} Google reviews hain. ${benchmark.countCoverage} milti-julti dukaanon ka beech ka aankda ${sayInt(countMedian)} hai.`,
       evidence: [...shopLink, ...peerEvidence],
     });
   }

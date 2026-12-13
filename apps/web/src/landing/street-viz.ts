@@ -73,6 +73,26 @@ export function offsetMetres(from: { lat: number; lng: number }, to: { lat: numb
   return { dx: (to.lng - from.lng) * rad * R * Math.cos(((from.lat + to.lat) / 2) * rad), dy: (to.lat - from.lat) * rad * R };
 }
 
+/**
+ * Rings for "Who is around you". The reach covers the cluster, not the stray: one listing 7 km off used to stretch the
+ * rings to 8 km and squeeze every real neighbour into a blob at the centre. A shop more than three times the median
+ * distance (and past 400 m) is an outlier: it is drawn on the edge with its real distance written beside it.
+ * At most five rings, on round steps.
+ */
+export function plotScale(distances: number[]): { reach: number; rings: number[]; outlier: (d: number) => boolean } {
+  const ds = distances.filter((d) => Number.isFinite(d));
+  const mid = median(ds) ?? 0;
+  const limit = Math.max(400, mid * 3);
+  const outlier = (d: number) => d > limit;
+  const far = Math.max(250, ...ds.filter((d) => !outlier(d)));
+  const step = [100, 250, 500, 1000, 2000, 5000, 10_000].find((s) => far / s <= 5) ?? 10_000;
+  const reach = Math.ceil(far / step) * step;
+  return { reach, rings: Array.from({ length: reach / step }, (_, i) => (i + 1) * step), outlier };
+}
+
+/** "640 m", "1.2 km", "7 km". */
+export const distanceLabel = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 10_000 ? 1 : 0).replace(/\.0$/, "")} km`);
+
 export interface Bar {
   title: string;
   count: number;

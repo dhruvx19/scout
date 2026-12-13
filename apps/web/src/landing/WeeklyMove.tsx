@@ -318,10 +318,20 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         )}
         {done && (
           <div className="move-stage is-done">
+            {/* The street below is the answer's proof. Its heading carries the walk-through, so the offer reads as "show me
+                this", not a stray button. */}
+            <header className="move-stage-head">
+              <div>
+                <h3>{showLang() === "hi" ? "आपकी गली, तस्वीरों में" : "Your street, in pictures"}</h3>
+                <p>{showLang() === "hi" ? "हर बिंदु एक असली दुकान या रिव्यू है। किसी पर टैप करके Scout से पूछिए।" : "Every dot and bar is a real listing or review. Tap one to ask Scout about it."}</p>
+              </div>
+              <button type="button" className={`tour-replay${offerTour && !coachOn ? " is-offer" : ""}`} onClick={() => { setOfferTour(false); replayTour(); }}>
+                <span aria-hidden="true" className="tour-play"><svg viewBox="0 0 12 12"><path d="M3 1.8v8.4L10 6z" /></svg></span>
+                <span>{showLang() === "hi" ? "Scout से समझिए" : "Let Scout walk you through it"}</span>
+                <span className="tour-len">{showLang() === "hi" ? "30 सेकंड" : "30 s"}</span>
+              </button>
+            </header>
             <ScoutSays text={done.report.spoken} replay={done.report.mode === "replay"} />
-            <button type="button" className={`tour-replay${offerTour && !coachOn ? " is-offer" : ""}`} onClick={() => { setOfferTour(false); replayTour(); }}>
-              <span aria-hidden="true" className="tour-dot" /> {showLang() === "hi" ? "Scout से समझिए (30 सेकंड)" : "Let Scout walk you through it (30 s)"}
-            </button>
             <LiveMap query={done.report.shop.title} found={{ title: done.report.shop.title, address: done.report.shop.address, mapsUrl: done.report.shop.mapsUrl, rivals: done.report.rivals.map((r) => r.title) }} />
             <StreetCharts report={done.report} />
           </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyStep, barWidth, doneFraction, emptyProgress, offsetMetres, reviewBars, shortCount } from "./street-viz";
+import { applyStep, barWidth, distanceLabel, doneFraction, emptyProgress, offsetMetres, plotScale, reviewBars, shortCount } from "./street-viz";
 import { readNdjson } from "../lib/api";
 
 describe("live street progress", () => {
@@ -81,5 +81,26 @@ describe("what customers say, as actions", () => {
 
     expect(langOfSpeech("मेरी दुकान")).toBe("hi");
     expect(langOfSpeech("meri dukaan")).toBe("en");
+  });
+});
+
+describe("who is around you: the plot's scale", () => {
+  it("fits the cluster and pins a stray listing to the edge instead of stretching the rings", () => {
+    // the replay café: seven neighbours within about a kilometre, one listing 7 km off
+    const s = plotScale([720, 512, 464, 641, 634, 1064, 7114, 528]);
+    expect(s.reach).toBe(1250);
+    expect(s.rings).toEqual([250, 500, 750, 1000, 1250]);
+    expect(s.outlier(7114)).toBe(true);
+    expect(s.outlier(1064)).toBe(false);
+  });
+  it("keeps a tight street tight and never shows more than five rings", () => {
+    expect(plotScale([80, 120, 150])).toMatchObject({ reach: 300, rings: [100, 200, 300] });
+    for (const ds of [[300, 2600, 2700], [9000, 12_000, 15_000], [40, 60, 3900]]) expect(plotScale(ds).rings.length).toBeLessThanOrEqual(5);
+  });
+  it("writes distances the way a shopkeeper says them", () => {
+    expect(distanceLabel(637)).toBe("640 m");
+    expect(distanceLabel(1064)).toBe("1.1 km");
+    expect(distanceLabel(7114)).toBe("7.1 km");
+    expect(distanceLabel(12_400)).toBe("12 km");
   });
 });
