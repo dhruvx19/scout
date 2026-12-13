@@ -61,7 +61,7 @@ describe("POST /v1/phone/ask (what Bolna's agent calls mid-call)", () => {
     const a = await app(SECRET);
     const r = (await ask(a, signSession(SECRET), "भारतीय सनस्क्रीन के विज्ञापन खोजो और देखो कि ग्राहक व्हाइट कास्ट की शिकायत करते हैं या नहीं")).json();
     expect(r.lang).toBe("hi-IN");
-    expect(r.speak).toMatch(/संशोधन 1 तैयार/);
+    expect(r.speak).toMatch(/वर्ज़न 1 तैयार है/);
   });
 
   it("asks a clarifying question out loud instead of guessing", async () => {

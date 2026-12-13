@@ -34,7 +34,7 @@ describe("Scout's persona lines", () => {
   });
   it("keeps the owner’s shop name and says what is being checked without promising a time", () => {
     expect(SEARCHING_SAID.hinglish("Ajanta Sweets")).toBe("Achha, Ajanta Sweets. Aas-paas ki dukaanein aur reviews dekh raha hoon.");
-    expect(SEARCHING_SAID.hindi("अजंता स्वीट्स")).toBe("अच्छा, अजंता स्वीट्स। आसपास की दुकानें और रिव्यू देख रहा हूँ।");
+    expect(SEARCHING_SAID.hindi("अजंता स्वीट्स")).toBe("अच्छा, अजंता स्वीट्स। आसपास की दुकानें और रिव्यू देख रही हूँ।");
     expect(SEARCHING_SAID.english("Ajanta Sweets")).toBe("Got it, Ajanta Sweets. I'm checking nearby shops and reviews.");
   });
   it("attributes review phrases without claiming they are the most common", () => {

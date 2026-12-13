@@ -852,6 +852,7 @@
 /* ---------------------------------------------------------------- sayings marquee */
 .say {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: clamp(24px, 4vw, 48px) 0 clamp(40px, 6vw, 72px);
   border-block: 1px solid var(--rule);
@@ -870,26 +871,22 @@
   font-weight: 400;
 }
 .say-row {
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: auto;
+  touch-action: pan-x pan-y;
   mask-image: linear-gradient(90deg, transparent, var(--black) 8%, var(--black) 92%, transparent);
+}
+.say-row::-webkit-scrollbar {
+  display: none;
 }
 .say-row ul {
   display: flex;
   gap: 10px;
   width: max-content;
-  animation: say 48s linear infinite;
-}
-.say-row.is-rev ul {
-  animation-direction: reverse;
-  animation-duration: 56s;
-}
-.say-row:hover ul {
-  animation-play-state: paused;
-}
-@keyframes say {
-  to {
-    transform: translateX(-50%);
-  }
+  padding-right: 10px;
 }
 .say-row a {
   display: inline-flex;

@@ -1,6 +1,9 @@
 import type { CompileContext, IntentModel } from "@scout/compiler";
 import type { AiLang, AiProviders, AiVoice, Speech, Transcript } from "./types.js";
 import { STRUCTURED_TASKS, checkStructuredInput, type StructuredModel } from "./structured.js";
+import { prepareSpokenText } from "./spoken-text.js";
+
+export { prepareSpokenText };
 
 export interface SarvamTtsRequest {
   text: string;
@@ -88,20 +91,22 @@ type VoiceProfile = VoiceTuning & {
 };
 
 /**
- * Scout's voice (`scout`) uses Bulbul v4 Flash `kavya_hi_conversational` tuned for a warm, expressive,
- * convincing creator/influencer tone in Hindi/Hinglish and Indian English, with preprocessing enabled.
+ * Scout's voice (`scout`) uses Bulbul v4 Flash `kavya_hi_conversational` with natural defaults
+ * (`pitch: 0`, `pace: 1.0`, `loudness: 1.0`, `24000` Hz, `enable_preprocessing: true`, no temperature override),
+ * matching the clean Bulbul v4 Flash setup in ginti-ghar and relying on `prepareSpokenText` for clear
+ * Devanagari/English pronunciation and clause pacing.
  * Reel voice-overs (`narrator`) keep Bulbul v3's adult default.
  * Persona ids are model-specific: v3 rejects a v4 id and v4-flash rejects a v3 speaker name.
  */
 const KAVYA_WARM_INFLUENCER_PROFILE: VoiceProfile = {
   model: SARVAM_MODELS.tts,
   speaker: "kavya_hi_conversational",
-  loudness: 1.1,
+  loudness: 1.0,
   speech_sample_rate: 24000,
   enable_preprocessing: true,
   byLang: {
-    "hi-IN": { pitch: 0.05, pace: 1.0, temperature: 0.82 },
-    "en-IN": { pitch: 0.04, pace: 0.98, temperature: 0.78 },
+    "hi-IN": { pitch: 0, pace: 1.0 },
+    "en-IN": { pitch: 0, pace: 1.0 },
   },
 };
 
@@ -167,7 +172,14 @@ export function sarvamProviders(client: SarvamLike, opts: { sttMode?: string } =
       const profile = VOICES[voice] ?? VOICES.scout;
       const { model, speaker, byLang, ...base } = profile;
       const tuned = { ...base, ...(byLang?.[lang] ?? {}) };
-      const r = await client.textToSpeech.convert({ text, language_code: lang, model, speaker, ...tuned, output_audio_codec: "mp3" });
+      const r = await client.textToSpeech.convert({
+        text: prepareSpokenText(text, lang, { female: voice === "scout" }),
+        language_code: lang,
+        model,
+        speaker,
+        ...tuned,
+        output_audio_codec: "mp3",
+      });
       const b64 = r.audios?.[0];
       if (!b64) throw new Error("Sarvam returned no audio");
       return { audio: Buffer.from(b64, "base64"), mime: "audio/mpeg", provider: speaker ? `sarvam:${model}:${speaker}` : `sarvam:${model}` };

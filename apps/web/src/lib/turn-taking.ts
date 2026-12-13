@@ -89,7 +89,7 @@ export function quickReply(text: string, lang: VoiceLang): string | null {
       "मैं बढ़िया हूँ, शुक्रिया! आपकी दुकान कैसी चल रही है? इस हफ्ते क्या बेचना है?",
       "I'm good, thanks! How's the shop doing? What would you like to sell this week?",
     ],
-    thanks: ["आपका स्वागत है! और कुछ चाहिए तो बोलिए।", "You're welcome! Say the word if you need anything else."],
+    thanks: ["अरे, कोई बात नहीं! और कुछ चाहिए तो बस बोलिए।", "You're welcome! Say the word if you need anything else."],
     bye: ["ठीक है, फिर मिलते हैं। जब चाहें बस बोलिए।", "Okay, see you soon. Just talk to me whenever you need."],
   };
   return replies[intent][hindi ? 0 : 1];

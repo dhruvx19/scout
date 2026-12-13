@@ -6,7 +6,7 @@ import { showLang } from "../landing/street-viz";
 
 /** Arriving from "Make this reel": Scout says the one step left, and what happens after it. */
 const SIGN_IN_STEPS: CoachStep[] = [
-  { sel: ".signin-google", say: { en: "One tap with Google and you're in. Scout never sees your password. Then I'll ask about your shop and write the reel.", hi: "Google से एक टैप में अंदर। आपका पासवर्ड Scout नहीं देखता। फिर मैं आपकी दुकान के बारे में पूछूँगा और रील लिखूँगा।" } },
+  { sel: ".signin-google", say: { en: "One tap with Google and you're in. Scout never sees your password. Then I'll ask about your shop and write the reel.", hi: "Google से एक टैप में अंदर। आपका पासवर्ड मैं कभी नहीं देखती। फिर मैं आपकी दुकान के बारे में पूछूँगी और रील लिखूँगी।" } },
 ];
 import { createContext, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Mark } from "../landing/Landing";

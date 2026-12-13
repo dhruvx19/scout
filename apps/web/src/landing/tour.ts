@@ -55,7 +55,7 @@ export function tourFor(r: StreetReport, moveHeadline?: string): CoachStep[] {
     sel: ".move-actions .btn-primary",
     say: {
       en: `${moveHeadline ? `This week: ${moveHeadline}. ` : ""}Tap here and I'll turn it into a reel. Signing in is one tap.`,
-      hi: `${moveHeadline ? `इस हफ़्ते: ${moveHeadline}। ` : ""}यहाँ दबाइए, मैं इसकी रील बना दूँगा। साइन-इन एक टैप का है।`,
+      hi: `${moveHeadline ? `इस हफ़्ते: ${moveHeadline}। ` : ""}यहाँ दबाइए, मैं इसकी रील बना दूँगी। साइन-इन एक टैप का है।`,
     },
   });
   return steps;

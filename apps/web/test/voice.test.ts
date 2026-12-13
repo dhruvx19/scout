@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isVoiceLang, pickVoiceIndex, spokenAck, spokenSummary, voiceErrorMessage } from "../src/lib/voice-text";
+import { isVoiceLang, pickVoiceIndex, prepareDeviceSpokenText, spokenAck, spokenSummary, voiceErrorMessage, voiceSampleText } from "../src/lib/voice-text";
 
 const ev = (taskKind: string, applicability = "active") => ({ taskKind, applicability }) as never;
 const view = (over: Record<string, unknown> = {}) =>
@@ -64,7 +64,7 @@ describe("spokenSummary", () => {
     const en = spokenSummary(restored, "en-IN", { replay: false });
     expect(en).toContain("No new searches needed");
     expect(en).not.toContain("could not finish");
-    expect(spokenSummary(restored, "hi-IN", { replay: false })).toContain("कोई नई खोज नहीं");
+    expect(spokenSummary(restored, "hi-IN", { replay: false })).toContain("नई खोज की ज़रूरत नहीं पड़ी");
   });
   it("is honest when part of the run failed", () => {
     expect(spokenSummary(view({ run: { revisionNumber: 2, status: "partial", stats: { externalCalls: 1, cacheHits: 0, reusedEvidence: 0 } } }), "en-IN", { replay: false })).toContain("could not finish");
@@ -74,10 +74,10 @@ describe("spokenSummary", () => {
   const READY = /\bready\b|तैयार/i;
   const NOTHING = /Nothing came back|कुछ नहीं मिला/;
   const matrix: Array<[status: string, en: RegExp, hi: RegExp]> = [
-    ["queued", /still working on revision 2/, /संशोधन 2 पर काम अभी चल रहा है/],
-    ["running", /still working on revision 2/, /संशोधन 2 पर काम अभी चल रहा है/],
-    ["cancelled", /Revision 2 was stopped before it finished/, /संशोधन 2 पूरा होने से पहले रोक दिया गया/],
-    ["failed", /Revision 2 could not finish/, /संशोधन 2 पूरा नहीं हो सका/],
+    ["queued", /still working on revision 2/, /वर्ज़न 2 पर अभी काम चल रहा है/],
+    ["running", /still working on revision 2/, /वर्ज़न 2 पर अभी काम चल रहा है/],
+    ["cancelled", /Revision 2 was stopped before it finished/, /वर्ज़न 2 पूरा होने से पहले ही रोक दिया गया/],
+    ["failed", /Revision 2 could not finish/, /वर्ज़न 2 पूरा नहीं हो पाया/],
   ];
   for (const [status, en, hi] of matrix) {
     it(`never calls a ${status} run ready or empty, in English or Hindi`, () => {
@@ -103,12 +103,12 @@ describe("spokenSummary", () => {
     const evidence = [ev("comparable_ads"), ev("comparable_ads")];
     for (const status of ["queued", "running", "cancelled"]) expect(spokenSummary(view({ run: run(status), evidence }), "en-IN", { replay: false })).not.toMatch(/comparable ad/);
     expect(spokenSummary(view({ run: run("failed"), evidence }), "en-IN", { replay: false })).toBe("Revision 2 could not finish. So far I have 2 comparable ads.");
-    expect(spokenSummary(view({ run: run("failed"), evidence }), "hi-IN", { replay: false })).toBe("संशोधन 2 पूरा नहीं हो सका। अब तक 2 मिलते-जुलते विज्ञापन मिले।");
+    expect(spokenSummary(view({ run: run("failed"), evidence }), "hi-IN", { replay: false })).toBe("वर्ज़न 2 पूरा नहीं हो पाया। अब तक 2 मिलते-जुलते ऐड मिले हैं।");
   });
   it("keeps the finished wording: completed and partial are ready, and a restore ignores the earlier revision's run", () => {
     for (const status of ["completed", "partial"]) {
       expect(spokenSummary(view({ run: run(status) }), "en-IN", { replay: false })).toMatch(/^Revision 2 is ready\. Found 2 comparable ads, 1 customer post\. 3 new searches, the rest was reused\./);
-      expect(spokenSummary(view({ run: run(status) }), "hi-IN", { replay: false })).toMatch(/^संशोधन 2 तैयार। 2 मिलते-जुलते विज्ञापन, 1 ग्राहकों की पोस्ट मिले। 3 नई खोज हुई/);
+      expect(spokenSummary(view({ run: run(status) }), "hi-IN", { replay: false })).toMatch(/^वर्ज़न 2 तैयार है। 2 मिलते-जुलते ऐड, 1 ग्राहक की पोस्ट मिले हैं। 3 नई खोज की/);
       expect(spokenSummary(view({ run: run(status), evidence: [] }), "en-IN", { replay: false })).toMatch(NOTHING);
     }
     expect(spokenSummary(view({ run: run("partial") }), "en-IN", { replay: false })).toMatch(/Some parts could not finish\.$/);
@@ -117,13 +117,13 @@ describe("spokenSummary", () => {
     for (const status of ["queued", "running", "cancelled", "failed", "partial", "completed"]) {
       const restored = view({ revision: { number: 3, summary: [] }, run: run(status, 2) });
       expect(spokenSummary(restored, "en-IN", { replay: false })).toBe("Revision 3 is ready. Found 2 comparable ads, 1 customer post. No new searches needed; I kept your earlier work.");
-      expect(spokenSummary(restored, "hi-IN", { replay: false })).toMatch(/^संशोधन 3 तैयार।.*कोई नई खोज नहीं करनी पड़ी/);
+      expect(spokenSummary(restored, "hi-IN", { replay: false })).toMatch(/^वर्ज़न 3 तैयार है।.*नई खोज की ज़रूरत नहीं पड़ी/);
     }
   });
   it("speaks Hindi in Devanagari, including the replay label", () => {
     const s = spokenSummary(view(), "hi-IN", { replay: true });
-    expect(s).toContain("संशोधन 2 तैयार");
-    expect(s).toContain("2 मिलते-जुलते विज्ञापन");
+    expect(s).toContain("वर्ज़न 2 तैयार है");
+    expect(s).toContain("2 मिलते-जुलते ऐड");
     expect(s).toContain("रिकॉर्ड किया हुआ सैंपल डेटा");
   });
 });
@@ -131,10 +131,24 @@ describe("spokenSummary", () => {
 describe("misc", () => {
   it("acknowledges export and restore in both languages", () => {
     expect(spokenAck("export", "en-IN")).toMatch(/brief/i);
-    expect(spokenAck("restore", "hi-IN")).toMatch(/संशोधन/);
+    expect(spokenAck("restore", "hi-IN")).toMatch(/वर्ज़न/);
   });
   it("validates stored language prefs", () => {
     expect(isVoiceLang("hi-IN")).toBe(true);
     expect(isVoiceLang("fr-FR")).toBe(false);
+  });
+  it("normalizes symbols, currency, units, and acronyms for browser speech fallback", () => {
+    expect(prepareDeviceSpokenText("Found it: Masala & Co. — ₹500 for AI, 120 m away…", "en-IN")).toBe(
+      "Found it, Masala and Co., 500 rupees for A I, 120 metres away.",
+    );
+    expect(prepareDeviceSpokenText("यह ₹500 offer — 40% छूट", "hi-IN")).toBe("ये 500 रुपये offer, 40 percent छूट");
+    expect(prepareDeviceSpokenText("Namaste, main Scout hoon.", "hi-IN")).toBe("नमस्ते, मैं स्काउट हूँ.");
+    expect(prepareDeviceSpokenText("Dukaan 12th Main, Indiranagar mein hai.", "hi-IN")).toBe("दुकान 12th Main, Indiranagar में है.");
+  });
+  it("provides bilingual sample lines for the Test voice button", () => {
+    expect(voiceSampleText("hi-IN")).toContain("Scout");
+    expect(voiceSampleText("hi-IN")).toContain("₹500");
+    expect(voiceSampleText("en-IN")).toContain("Scout");
+    expect(voiceSampleText("en-IN")).toContain("₹500");
   });
 });

@@ -10,7 +10,7 @@ import { openLiveListen, type LiveListen } from "./live-listen";
 import { useVoskInput, voskPossible } from "./vosk-ear";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aiApi, ScoutApiError } from "./api";
-import { voiceErrorMessage, type VoiceLang } from "./voice-text";
+import { prepareDeviceSpokenText, voiceErrorMessage, type VoiceLang } from "./voice-text";
 import { createSessionGuard, isQuietError, type TurnOutcome } from "./voice-session";
 import { endOfTurnDelay, NORMAL_END_MS } from "./turn-taking";
 
@@ -255,15 +255,16 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
   if (!synthesisSupported() || !text.trim()) return finish(false);
   const synth = window.speechSynthesis;
   const voices = synth.getVoices();
+  const spoken = prepareDeviceSpokenText(text, lang);
   // An empty list means the browser hasn't loaded its voices yet: speak with the language tag and let it choose.
   // Once voices are known and none can say this properly, stay quiet: silence beats gibberish.
-  const pick = voices.length ? deviceVoiceFor(voices, text, lang) : { index: -1, lang };
+  const pick = voices.length ? deviceVoiceFor(voices, spoken, lang) : { index: -1, lang };
   if (!pick) return finish(false);
-  const chunks = speechChunks(text);
+  const chunks = speechChunks(spoken);
   let i = 0;
   let completed = false;
-  const pitch = 1.06;
-  const rate = 0.98;
+  const pitch = 1.02;
+  const rate = 0.97;
   const next = () => {
     if (completed || generation !== speechGeneration) return;
     if (i >= chunks.length) { completed = true; return finish(true); }

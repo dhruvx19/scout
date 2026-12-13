@@ -79,7 +79,7 @@ export async function registerPhoneRoutes(app: FastifyInstance, o: Opts) {
     }
 
     if (res.status === 422 && res.json?.error?.code === "clarification_needed") return ask(res.json.error.message, res.json.error.details?.options);
-    if (res.status >= 400) return spoken(lang === "hi-IN" ? "माफ़ कीजिए, अभी मैं यह नहीं कर पाई। एक बार फिर बोलिए।" : "Sorry, I couldn't do that just now. Please say it once more.", { error: res.json?.error?.code ?? "error" });
+    if (res.status >= 400) return spoken(lang === "hi-IN" ? "अरे, सॉरी! अभी मैं ये नहीं कर पाई। एक बार फिर से बोलिए।" : "Sorry, I couldn't do that just now. Please say it once more.", { error: res.json?.error?.code ?? "error" });
     // "iss hafte kya promote karu?": the move's own spoken line (MOVE-02), in the words the rules built from the street's reviews
     if (res.json?.move?.spoken) return spoken(String(res.json.move.spoken), { revision: res.json.revision?.number, move: true });
     if (res.json?.export) return spoken(spokenAck("export", lang), { exported: true });

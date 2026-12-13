@@ -56,6 +56,7 @@ import {
   spokenSummary,
   spokenFinding,
   VOICE_LANGS,
+  voiceSampleText,
   type VoiceLang,
 } from "../lib/voice-text";
 import { afterTurn, endNotice, mayReopen, startConversation, type Conversation, type TurnOutcome } from "../lib/voice-session";
@@ -761,6 +762,10 @@ export function Workspace() {
   };
   const startVoiceMode = (o?: { hold?: boolean }) => {
     if (!caps || !micOk || busy || opening || voice.pending || busyListening || voiceSession.current !== null) return;
+    if (testingVoice) {
+      stopSpeaking();
+      setTestingVoice(false);
+    }
     voiceSession.current = ++sessionCount.current;
     voiceClarification.current = "";
     convRef.current = startConversation();
@@ -839,10 +844,26 @@ export function Workspace() {
   const pickLang = (l: VoiceLang) => {
     setVoiceLang(l);
     savePref("scout.voiceLang", l);
+    if (testingVoice) {
+      stopSpeaking();
+      setTestingVoice(false);
+    }
     if (voice.listening) {
       endConversation();
       voice.stop();
     }
+  };
+  const [testingVoice, setTestingVoice] = useState(false);
+  const testVoice = () => {
+    if (testingVoice) {
+      stopSpeaking();
+      setTestingVoice(false);
+      return;
+    }
+    setTestingVoice(true);
+    void speakSmart(voiceSampleText(voiceLang), voiceLang, serverVoiceOut, () => setTestingVoice(false)).catch(() =>
+      setTestingVoice(false),
+    );
   };
 
   const openRevision = async (n: number) => {
@@ -1045,6 +1066,9 @@ export function Workspace() {
           </button>
         ))}
       </div>
+      <button type="button" className="text-link" disabled={busy} aria-pressed={testingVoice} onClick={testVoice}>
+        {testingVoice ? "Stop test" : "Test voice"}
+      </button>
       <label className="chk">
         <input
           type="checkbox"
@@ -1372,7 +1396,8 @@ export function Workspace() {
               typing={keyboard}
               status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "" : "Voice input is unavailable in this browser."}
               error={keyboard ? null : voice.error /* the text box shows it */} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
-              onStart={() => startVoiceMode()} onCaptureTalk={() => void captureAndTalk()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
+              onTestVoice={testVoice} testingVoice={testingVoice}
+              onStart={() => { setTestingVoice(false); startVoiceMode(); }} onCaptureTalk={() => void captureAndTalk()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
               onKeyboard={() => {
                 if (keyboard) {
                   endConversation();

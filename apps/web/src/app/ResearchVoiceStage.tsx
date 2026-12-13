@@ -8,7 +8,7 @@ import { GaliBackdrop } from "./GaliBackdrop";
 import "../styles/voice-scene.css";
 
 export default function ResearchVoiceStage({
-  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onStart, onCaptureTalk, onEnd,
+  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onTestVoice, testingVoice, onStart, onCaptureTalk, onEnd,
   onKeyboard, typing, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
 }: {
   active?: boolean;
@@ -24,6 +24,8 @@ export default function ResearchVoiceStage({
   busy: boolean;
   language: VoiceLang;
   onLanguage: (languageIgnore: VoiceLang) => void;
+  onTestVoice?: () => void;
+  testingVoice?: boolean;
   onStart: () => void;
   /** Capture the reel being watched (a frame, its title and a copied link), then listen. */
   onCaptureTalk?: () => void;
@@ -75,7 +77,7 @@ export default function ResearchVoiceStage({
             <span className="voice-spacebar" aria-hidden="true"><span>Space</span></span>
             <span className="voice-way-text">
               <Bilingual as="b" en="Hold Space and speak" hi="स्पेस दबाकर रखिए और बोलिए" />
-              <Bilingual as="small" en="Let go, and Scout gets to work" hi="छोड़ते ही Scout काम पर लग जाता है" />
+              <Bilingual as="small" en="Let go, and Scout gets to work" hi="छोड़ते ही Scout काम पर लग जाती है" />
             </span>
           </button>
           <span className="voice-ways-or" aria-hidden="true">or</span>
@@ -83,7 +85,7 @@ export default function ResearchVoiceStage({
             <span className="voice-tap" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="12" r="6" /><circle cx="16" cy="12" r="11" /><path d="M14 13v12l-3-3M14 25h7l3-6v-4a2 2 0 0 0-4 0" /></svg></span>
             <span className="voice-way-text">
               <Bilingual as="b" en="Tap Scout once" hi="Scout पर एक बार टैप कीजिए" />
-              <Bilingual as="small" en="Scout asks, you just answer" hi="Scout पूछेगा, आप बस जवाब दीजिए" />
+              <Bilingual as="small" en="Scout asks, you just answer" hi="Scout पूछेगी, आप बस जवाब दीजिए" />
             </span>
           </button>
         </div>
@@ -109,10 +111,17 @@ export default function ResearchVoiceStage({
         {active && <button className="btn btn-quiet" type="button" ref={endButton} data-space-ok onClick={onEnd}>End voice</button>}
         <button className="text-link" type="button" onClick={onKeyboard}>{typing ? "Hide the text box" : "Type instead"}</button>
         {!active && (
-          <select aria-label="Speech language" value={language} disabled={busy}
-            onChange={(event) => { if (isVoiceLang(event.target.value)) onLanguage(event.target.value); }}>
-            {VOICE_LANGS.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-          </select>
+          <>
+            <select aria-label="Speech language" value={language} disabled={busy}
+              onChange={(event) => { if (isVoiceLang(event.target.value)) onLanguage(event.target.value); }}>
+              {VOICE_LANGS.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+            </select>
+            {onTestVoice && (
+              <button className="text-link" type="button" disabled={busy} aria-pressed={!!testingVoice} onClick={onTestVoice}>
+                {testingVoice ? "Stop test" : "Test voice"}
+              </button>
+            )}
+          </>
         )}
       </div>
       {wispr && (

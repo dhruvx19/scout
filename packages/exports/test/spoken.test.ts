@@ -3,10 +3,10 @@ import { phoneReply, spokenFinding, spokenInsight } from "../src/spoken.js";
 
 describe("spokenInsight", () => {
   it("speaks the known patterns in Hindi", () => {
-    expect(spokenInsight('4 of 6 customer posts mention "white cast".', "hi-IN")).toBe('6 ग्राहक पोस्ट में से 4 में "white cast" का ज़िक्र है।');
-    expect(spokenInsight('9 of 9 comparable ads address "white cast" in their copy.', "hi-IN")).toContain("9 विज्ञापनों में से 9");
-    expect(spokenInsight("1 comparable ad has a verified price at or below ₹500.", "hi-IN")).toBe("1 विज्ञापनों की जुड़ी लिस्टिंग की कीमत ₹500 या उससे कम है।");
-    expect(spokenInsight("3 comparable ads have a verified price under ₹500.", "hi-IN")).toBe("3 विज्ञापनों की जुड़ी लिस्टिंग की कीमत ₹500 से कम है।");
+    expect(spokenInsight('4 of 6 customer posts mention "white cast".', "hi-IN")).toBe('6 ग्राहक पोस्ट में से 4 में "white cast" की बात हुई है।');
+    expect(spokenInsight('9 of 9 comparable ads address "white cast" in their copy.', "hi-IN")).toContain("9 ऐड में से 9");
+    expect(spokenInsight("1 comparable ad has a verified price at or below ₹500.", "hi-IN")).toBe("1 ऐड से जुड़ी लिस्टिंग का दाम ₹500 या उससे कम है।");
+    expect(spokenInsight("3 comparable ads have a verified price under ₹500.", "hi-IN")).toBe("3 ऐड से जुड़ी लिस्टिंग का दाम ₹500 से कम है।");
   });
   it("leaves English and unknown wording untouched", () => {
     const en = '4 of 6 customer posts mention "white cast".';
@@ -25,7 +25,7 @@ describe("phoneReply", () => {
       insights,
     }) as never;
   it("adds the strongest pattern after the summary, in the caller's language", () => {
-    expect(phoneReply(view([{ text: '4 of 6 customer posts mention "white cast".' }]), "hi-IN", { replay: false })).toMatch(/सबसे अहम बात: 6 ग्राहक पोस्ट में से 4/);
+    expect(phoneReply(view([{ text: '4 of 6 customer posts mention "white cast".' }]), "hi-IN", { replay: false })).toMatch(/सबसे काम की बात: 6 ग्राहक पोस्ट में से 4/);
     expect(phoneReply(view([{ text: "x" }]), "en-IN", { replay: false })).toMatch(/The main thing: x$/);
   });
   it("is just the summary when there are no insights", () => {
@@ -45,7 +45,7 @@ describe("phoneReply", () => {
     it(`does not call a ${status} run ready, empty or settled`, () => {
       for (const lang of ["en-IN", "hi-IN"] as const) {
         const said = phoneReply(at(status), lang, { replay: true });
-        expect(said).not.toMatch(/\bready\b|तैयार|Nothing came back|कुछ नहीं मिला|main thing|सबसे अहम बात|white cast/i);
+        expect(said).not.toMatch(/\bready\b|तैयार|Nothing came back|कुछ नहीं मिला|main thing|सबसे काम की बात|white cast/i);
         expect(said).toMatch(lang === "hi-IN" ? /सैंपल डेटा/ : /recorded sample data/);
         expect(spokenFinding(at(status), lang)).toBeUndefined();
       }
@@ -53,14 +53,14 @@ describe("phoneReply", () => {
   }
   it("says which state the run is in", () => {
     expect(phoneReply(at("running"), "en-IN", { replay: false })).toBe("I'm still working on revision 1. The search has not finished yet.");
-    expect(phoneReply(at("queued"), "hi-IN", { replay: false })).toBe("संशोधन 1 पर काम अभी चल रहा है। खोज अभी पूरी नहीं हुई।");
+    expect(phoneReply(at("queued"), "hi-IN", { replay: false })).toBe("वर्ज़न 1 पर अभी काम चल रहा है, खोज पूरी नहीं हुई है।");
     expect(phoneReply(at("cancelled"), "en-IN", { replay: false })).toBe("Revision 1 was stopped before it finished.");
     expect(phoneReply(at("failed"), "en-IN", { replay: false })).toBe("Revision 1 could not finish. So far I have 1 comparable ad.");
   });
   it("still reads the pattern for a completed, partial or restored revision", () => {
     for (const status of ["completed", "partial"]) {
       expect(phoneReply(at(status), "en-IN", { replay: false })).toMatch(/^Revision 1 is ready\..*The main thing: 4 of 6 customer posts/);
-      expect(spokenFinding(at(status), "hi-IN")).toBe('6 ग्राहक पोस्ट में से 4 में "white cast" का ज़िक्र है।');
+      expect(spokenFinding(at(status), "hi-IN")).toBe('6 ग्राहक पोस्ट में से 4 में "white cast" की बात हुई है।');
     }
     // revision 3 restored an earlier one: the view carries revision 2's run, which says nothing about revision 3
     expect(phoneReply(at("cancelled", 3, 2), "en-IN", { replay: false })).toMatch(/^Revision 3 is ready\..*No new searches needed.*The main thing:/);

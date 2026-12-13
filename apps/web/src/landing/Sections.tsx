@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { play } from "../lib/sound";
 
 /* ------------------------------------------------------------------ things you could say */
@@ -16,25 +16,189 @@ const SAYINGS: Array<[lang: string, text: string]> = [
   ["Hinglish", "Diwali wale gifting ads kaise open karte hain?"],
 ];
 
-/** Two rows of sentences drifting in opposite directions. Hover pauses; a click starts that question. */
+const SAYINGS_COPIES = 3;
+const SAYINGS_SPEED_PX = [42, 36] as const;
+const SAYINGS_SCROLL_RESUME_MS = 1200;
+
+/** Two horizontally scrollable rows auto-scrolling in opposite directions. Hover, focus, or manual scroll pauses; a click starts that question. */
 export function Sayings() {
   const rows = [SAYINGS.slice(0, 5), SAYINGS.slice(5)];
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const pausedUntilRef = useRef<number[]>([0, 0]);
+  const interactingRef = useRef<boolean[]>([false, false]);
+  const posRef = useRef<number[]>([0, 0]);
+  const lastWrittenRef = useRef<number[]>([0, 0]);
+  const initializedRef = useRef<boolean[]>([false, false]);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const reducedMotionQuery = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+    let reducedMotion = reducedMotionQuery?.matches ?? false;
+    let visible = true;
+    let rafId = 0;
+    let lastTime = 0;
+
+    const getSegmentWidth = (el: HTMLDivElement) => el.scrollWidth / SAYINGS_COPIES;
+
+    const syncInitialPositions = () => {
+      rowRefs.current.forEach((el, idx) => {
+        if (!el || initializedRef.current[idx]) return;
+        const segment = getSegmentWidth(el);
+        if (segment <= 0) return;
+        const startPos = idx === 1 ? segment : 0;
+        posRef.current[idx] = startPos;
+        el.scrollLeft = startPos;
+        lastWrittenRef.current[idx] = el.scrollLeft;
+        initializedRef.current[idx] = true;
+      });
+    };
+
+    const tick = (now: number) => {
+      if (!visible || reducedMotion) {
+        rafId = 0;
+        return;
+      }
+      if (!lastTime) lastTime = now;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      syncInitialPositions();
+
+      rowRefs.current.forEach((el, idx) => {
+        if (!el) return;
+        if (interactingRef.current[idx] || now < (pausedUntilRef.current[idx] ?? 0)) return;
+        const segment = getSegmentWidth(el);
+        if (segment <= 0 || el.scrollWidth <= el.clientWidth) return;
+
+        const dir = idx === 1 ? -1 : 1;
+        let next = posRef.current[idx]! + dir * SAYINGS_SPEED_PX[idx]! * dt;
+        if (next >= segment) next -= segment;
+        else if (next < 0) next += segment;
+
+        posRef.current[idx] = next;
+        el.scrollLeft = next;
+        lastWrittenRef.current[idx] = el.scrollLeft;
+      });
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const start = () => {
+      if (rafId || !visible || reducedMotion) return;
+      lastTime = 0;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const stop = () => {
+      if (!rafId) return;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+
+    const io =
+      typeof IntersectionObserver === "function"
+        ? new IntersectionObserver(
+            (entries) => {
+              visible = entries.some((entry) => entry.isIntersecting);
+              if (visible) start();
+              else stop();
+            },
+            { rootMargin: "120px 0px" },
+          )
+        : null;
+
+    io?.observe(section);
+
+    const onReducedMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+      if (reducedMotion) stop();
+      else start();
+    };
+    reducedMotionQuery?.addEventListener("change", onReducedMotionChange);
+
+    syncInitialPositions();
+    start();
+
+    return () => {
+      stop();
+      io?.disconnect();
+      reducedMotionQuery?.removeEventListener("change", onReducedMotionChange);
+    };
+  }, []);
+
+  const handleManualScroll = (idx: number, el: HTMLDivElement) => {
+    // Ignore scroll events triggered by our own requestAnimationFrame updates.
+    if (Math.abs(el.scrollLeft - lastWrittenRef.current[idx]!) <= 2) return;
+    const segment = el.scrollWidth / SAYINGS_COPIES;
+    let next = el.scrollLeft;
+    if (segment > 0) {
+      if (next >= segment) {
+        next -= segment;
+        el.scrollLeft = next;
+      } else if (next <= 0) {
+        next += segment;
+        el.scrollLeft = next;
+      }
+    }
+    posRef.current[idx] = next;
+    lastWrittenRef.current[idx] = el.scrollLeft;
+    pausedUntilRef.current[idx] = performance.now() + SAYINGS_SCROLL_RESUME_MS;
+  };
+
   return (
-    <section className="say" aria-labelledby="say-h">
+    <section ref={sectionRef} className="say" aria-labelledby="say-h">
       <h2 id="say-h" className="say-h">
         No prompts. <em>Say it the way you'd tell a colleague.</em>
       </h2>
       {rows.map((row, r) => (
-        <div key={r} className={`say-row ${r ? "is-rev" : ""}`}>
+        <div
+          key={r}
+          ref={(el) => {
+            rowRefs.current[r] = el;
+          }}
+          className={`say-row ${r ? "is-rev" : ""}`}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== "touch") interactingRef.current[r] = true;
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== "touch") interactingRef.current[r] = false;
+          }}
+          onPointerDown={() => {
+            interactingRef.current[r] = true;
+          }}
+          onPointerUp={() => {
+            interactingRef.current[r] = false;
+            pausedUntilRef.current[r] = performance.now() + SAYINGS_SCROLL_RESUME_MS;
+          }}
+          onPointerCancel={() => {
+            interactingRef.current[r] = false;
+          }}
+          onFocus={() => {
+            interactingRef.current[r] = true;
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) interactingRef.current[r] = false;
+          }}
+          onScroll={(e) => handleManualScroll(r, e.currentTarget)}
+        >
           <ul>
-            {[...row, ...row].map(([lang, text], i) => (
-              <li key={i} aria-hidden={i >= row.length}>
-                <a href={`/app/sign-in?q=${encodeURIComponent(text)}`} tabIndex={i >= row.length ? -1 : 0} lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
-                  <i>{lang}</i>
-                  {text}
-                </a>
-              </li>
-            ))}
+            {Array.from({ length: SAYINGS_COPIES }, (_, copy) =>
+              row.map(([lang, text], i) => (
+                <li key={`${copy}-${i}`} aria-hidden={copy > 0}>
+                  <a
+                    href={`/app/sign-in?q=${encodeURIComponent(text)}`}
+                    tabIndex={copy > 0 ? -1 : 0}
+                    lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}
+                  >
+                    <i>{lang}</i>
+                    {text}
+                  </a>
+                </li>
+              )),
+            )}
           </ul>
         </div>
       ))}

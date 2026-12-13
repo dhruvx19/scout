@@ -883,6 +883,15 @@
   color: var(--ink-2);
   font-size: var(--t-sm);
 }
+.voice-opts .text-link {
+  min-height: 36px;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
 .seg {
   display: inline-flex;
   padding: 2px;
@@ -1460,6 +1469,10 @@
   }
   .voice-opts {
     gap: 10px 12px;
+  }
+  .voice-opts .text-link {
+    min-height: 44px;
+    padding: 0 8px;
   }
   .desk.has-thread .ask.is-dock .voice-opts {
     max-height: 42dvh;

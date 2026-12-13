@@ -170,4 +170,5 @@ export function researchCanvas(b: BriefInput) {
 }
 
 export * from "./spoken.js";
+export * from "./spoken-register.js";
 export * from "./user-memory.js";

@@ -7,7 +7,7 @@ import type { StructuredTask } from "./structured.js";
 export * from "./types.js";
 export { STRUCTURED_TASKS, STRUCTURED_TASK_NAMES, checkStructuredInput, type StructuredModel, type StructuredTask } from "./structured.js";
 export { createLimits, createSqlLimits, ensureUsageTable, type Limits, type SqlLike } from "./limits.js";
-export { sarvamProviders, sarvamIntentModel, extractJson, SARVAM_MODELS, INTENT_SYSTEM_PROMPT, type SarvamLike } from "./sarvam.js";
+export { sarvamProviders, sarvamIntentModel, extractJson, prepareSpokenText, SARVAM_MODELS, INTENT_SYSTEM_PROMPT, type SarvamLike } from "./sarvam.js";
 export { gatewayProviders, GatewayError } from "./gateway.js";
 export { openrouterProviders, OPENROUTER_DEFAULT_MODEL, type BrainTrace } from "./openrouter.js";
 

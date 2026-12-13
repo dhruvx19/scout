@@ -34,7 +34,7 @@ export const GREETING: Record<HeroLang, string> = {
 
 export const SEARCHING_SAID: Record<HeroLang, (shop: string) => string> = {
   hinglish: (s) => `Achha, ${s}. Aas-paas ki dukaanein aur reviews dekh raha hoon.`,
-  hindi: (s) => `अच्छा, ${s}। आसपास की दुकानें और रिव्यू देख रहा हूँ।`,
+  hindi: (s) => `अच्छा, ${s}। आसपास की दुकानें और रिव्यू देख रही हूँ।`,
   english: (s) => `Got it, ${s}. I'm checking nearby shops and reviews.`,
 };
 
@@ -75,7 +75,7 @@ export const isMapsLink = (s: string) => /^(https?:\/\/)?(maps\.app\.goo\.gl|goo
  */
 export const FOUND_SAID: Record<HeroLang, (shop: string, where?: string) => string> = {
   hinglish: (s, w) => `Mil gayi${w ? `, ${w} wali` : ""} ${s}. Ab aas-paas dekh raha hoon.`,
-  hindi: (s, w) => `मिल गई${w ? `, ${w} वाली` : ""} ${s}। अब आसपास देख रहा हूँ।`,
+  hindi: (s, w) => `मिल गई${w ? `, ${w} वाली` : ""} ${s}। अब आसपास देख रही हूँ।`,
   english: (s, w) => `Found it: ${s}${w ? ` on ${w}` : ""}. Now looking around it.`,
 };
 export const HEARD_CUSTOMERS_SAID: Record<HeroLang, (phrase: string) => string> = {

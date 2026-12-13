@@ -130,7 +130,7 @@ export function onboardingAgentConfig(o: { webhookUrl?: string; name?: string } 
   return {
     agent_config: {
       ...base.agent_config,
-      agent_welcome_message: "नमस्ते! मैं स्काउट बोल रही हूँ। यह तीन मिनट की कॉल रिकॉर्ड होगी, इसके नोट्स आपकी स्काउट प्रोफ़ाइल में जुड़ेंगे, और आपकी बात स्काउट को याद रहेगी। क्या आप शुरू करना चाहेंगे?",
+      agent_welcome_message: "नमस्ते! मैं स्काउट बोल रही हूँ। ये तीन मिनट की कॉल रिकॉर्ड होगी, इसके नोट्स आपकी स्काउट प्रोफ़ाइल में जुड़ेंगे, और आपकी बात स्काउट को याद रहेगी। क्या आप शुरू करना चाहेंगे?",
       tasks: [task],
       ...(o.webhookUrl ? { webhook_url: o.webhookUrl } : {}),
     },

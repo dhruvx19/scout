@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { MemoryStore, Rewind } from "@scout/rewind";
 import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import { buildApp, MemoryCaptures } from "../src/app.js";
-import { createAi, createLimits, createSqlLimits, extractJson, sarvamProviders, type SarvamLike } from "../src/ai/index.js";
+import { createAi, createLimits, createSqlLimits, extractJson, prepareSpokenText, sarvamProviders, type SarvamLike } from "../src/ai/index.js";
 
 const fixture: ReplayFixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
 const AUDIO = Buffer.alloc(4000, 7);
@@ -63,33 +63,60 @@ describe("direct Sarvam providers", () => {
     expect(req.language_code).toBe("unknown");
     expect(req.file.name).toBe("clip.webm");
   });
-  it("speaks as Scout in Kavya's warm influencer profile tuned per language and decodes the audio", async () => {
+  it("speaks as Scout in Kavya's clear, convincing profile tuned per language and decodes the audio", async () => {
     const { sdk, calls } = fakeSarvam();
-    const s = await sarvamProviders(sdk).speak!("नमस्ते", "hi-IN");
+    const s = await sarvamProviders(sdk).speak!("नमस्ते — यह ₹500 offer आज live है…", "hi-IN");
     expect(Buffer.from(s.audio).toString()).toBe("MP3DATA");
     expect(s.mime).toBe("audio/mpeg");
     expect(calls.tts![0]).toMatchObject({
+      text: "नमस्ते, ये 500 रुपये offer आज live है।",
       model: "bulbul:v4-flash",
       speaker: "kavya_hi_conversational",
       language_code: "hi-IN",
-      pitch: 0.05,
+      pitch: 0,
       pace: 1.0,
-      temperature: 0.82,
-      loudness: 1.1,
+      loudness: 1.0,
+      speech_sample_rate: 24000,
       enable_preprocessing: true,
     });
+    expect((calls.tts![0] as { temperature?: number }).temperature).toBeUndefined();
 
-    await sarvamProviders(sdk).speak!("Hello shop owner", "en-IN", "scout");
+    await sarvamProviders(sdk).speak!("Hello shop owner · let's make a reel", "en-IN", "scout");
     expect(calls.tts![1]).toMatchObject({
+      text: "Hello shop owner, let's make a reel.",
       model: "bulbul:v4-flash",
       speaker: "kavya_hi_conversational",
       language_code: "en-IN",
-      pitch: 0.04,
-      pace: 0.98,
-      temperature: 0.78,
-      loudness: 1.1,
+      pitch: 0,
+      pace: 1.0,
+      loudness: 1.0,
+      speech_sample_rate: 24000,
       enable_preprocessing: true,
     });
+  });
+  it("normalizes Hinglish to Devanagari and clarifies English symbols, units, and acronyms", () => {
+    expect(prepareSpokenText("Namaste, main Scout hoon. Aapki dukaan ka naam aur area kya hai?", "hi-IN")).toBe(
+      "नमस्ते, मैं स्काउट हूँ। आपकी दुकान का नाम और area क्या है?",
+    );
+    expect(prepareSpokenText("Aaj Main busy hoon, aur 12th Main, Indiranagar mein dukaan hai.", "hi-IN")).toBe(
+      "आज मैं busy हूँ, और 12th Main, Indiranagar में दुकान है।",
+    );
+    expect(prepareSpokenText('Iss hafte "filter coffee" promote karo. Aapki rating 4.3 hai, lagbhag 120 m door.', "hi-IN")).toBe(
+      "इस हफ़्ते filter coffee promote करो। आपकी rating 4 पॉइंट 3 है, लगभग 120 मीटर दूर।",
+    );
+    expect(
+      prepareSpokenText("Found it: Masala & Co. Café on 12th Main Rd. ₹500/month vs ₹1,200 AI tools, 500 m away…", "en-IN"),
+    ).toBe("Found it, Masala and Co Café on 12th Main Road. 500 rupees per month versus 1,200 rupees A I tools, 500 metres away.");
+    expect(prepareSpokenText("Claim it at business.google.com or check UPI & GST!", "en-IN")).toBe(
+      "Claim it at business.google.com or check U P I and G S T!",
+    );
+    // Kavya is a woman: her own first person turns feminine, a customer's quoted words stay as they were said.
+    expect(prepareSpokenText('Achha, main abhi dekh raha hoon. Ek customer ne likha "main roz aata hoon".', "hi-IN", { female: true })).toBe(
+      "अच्छा, मैं अभी देख रही हूँ। एक customer ne लिखा main roz aata hoon.",
+    );
+    expect(prepareSpokenText("Customers raise it more often than ads answer it.", "hi-IN")).toBe(
+      "Customers raise it more often than ads answer it.",
+    );
   });
   it("keeps the adult voice for a reel's narrator", async () => {
     const { sdk, calls } = fakeSarvam();

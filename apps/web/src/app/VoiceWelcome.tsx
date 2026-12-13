@@ -15,7 +15,7 @@ type Language = "hi-IN" | "en-IN";
 type Step = "shop" | "confirm";
 type CreateInput = { name: string; sourceLink: string; language: Language; goal: string };
 const prompts = {
-  "hi-IN": { role: "नमस्ते! क्या यह आपकी अपनी दुकान है, या आप किसी और के लिए काम करते हैं?", shop: "अपनी दुकान का नाम और इलाका बताइए।", confirm: "क्या यह आपकी दुकान है?", next: "आगे", yes: "हाँ, यही दुकान है" },
+  "hi-IN": { role: "नमस्ते! ये आपकी अपनी दुकान है, या आप किसी और के लिए काम करते हैं?", shop: "अपनी दुकान का नाम और इलाका बताइए।", confirm: "यही आपकी दुकान है न?", next: "आगे", yes: "हाँ, यही दुकान है" },
   "en-IN": { role: "Hello! Is this your own shop, or do you work for another business?", shop: "Tell me your shop’s name and area.", confirm: "Is this your shop?", next: "Continue", yes: "Yes, this is my shop" },
 } as const;
 
