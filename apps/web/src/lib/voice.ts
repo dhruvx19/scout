@@ -263,8 +263,9 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
   const chunks = speechChunks(spoken);
   let i = 0;
   let completed = false;
-  const pitch = 1.02;
-  const rate = 0.97;
+  // Matches Kavya's bright, birdlike lift on Sarvam (apps/api/src/ai/sarvam.ts) without tipping into a cartoon voice.
+  const pitch = 1.12;
+  const rate = 1.03;
   const next = () => {
     if (completed || generation !== speechGeneration) return;
     if (i >= chunks.length) { completed = true; return finish(true); }
